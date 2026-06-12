@@ -1,0 +1,5 @@
+.DS_Store
+verify/*.png
+verify/backups/
+verify/refresh-logs/*.log
+__pycache__/

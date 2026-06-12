@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silicon Atlas — An Investor's Console for the AI Supply Chain</title>
+<meta name="description" content="61 companies, 10 layers, $725 billion a year. The entire AI ecosystem and supply chain on one investor dashboard. Data as of June 12, 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+/* ============================================================
+   SILICON ATLAS · midnight-desk design system
+   ============================================================ */
+:root{
+  --bg0:#08090d;          /* page                  */
+  --bg1:#0d1016;          /* panel                 */
+  --bg2:#12161f;          /* panel raised / hover  */
+  --bg3:#171c27;          /* chips, inputs         */
+  --line:#1d2330;         /* hairlines             */
+  --line2:#2a3140;        /* hairlines, brighter   */
+  --ink:#e9e5da;          /* primary text (warm)   */
+  --ink2:#a8aab0;         /* secondary             */
+  --ink3:#62687a;         /* faint / labels        */
+  --gold:#c9a35c;         /* the accent            */
+  --gold2:#e3c98f;        /* accent bright (hover) */
+  --pos:#7da794;          /* gains  (sage)         */
+  --neg:#c08484;          /* losses (muted red)    */
+  --warn:#c9a35c;
+  /* 10-layer hue ramp — muted, print-like */
+  --l0:#7c97b5; --l1:#7da794; --l2:#bd8d68; --l3:#9a8cb5; --l4:#74a5a8;
+  --l5:#b48794; --l6:#c0a468; --l7:#8f9bc0; --l8:#8aa179; --l9:#a3879e;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Inter',-apple-system,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --maxw:1380px;
+  --pad:clamp(16px,3.4vw,44px);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  background-color:var(--bg0);color:var(--ink);
+  background-image:radial-gradient(1100px 720px at 50% -140px,rgba(233,225,205,.05),transparent 65%);
+  background-repeat:no-repeat;
+  font:400 15px/1.6 var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+  counter-reset:fig;
+}
+/* faint blueprint grid behind everything */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:72px 72px;opacity:.12;
+}
+/* paper grain */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:rgba(201,163,92,.25)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#3a4254}
+
+/* ---------- type helpers ---------- */
+.mono{font-family:var(--mono)}
+.kicker{
+  font:500 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);
+}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--pos)} .dn{color:var(--neg)}
+
+/* ---------- topbar ---------- */
+#topbar{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:54px;
+  display:flex;align-items:center;gap:28px;padding:0 var(--pad);
+  background:rgba(8,9,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+#brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+#brand .glyph{color:var(--gold);font-family:var(--mono);font-size:15px}
+#brand .name{font:600 15px var(--serif);letter-spacing:.14em}
+#brand .sub{font:400 10px var(--mono);letter-spacing:.12em;color:var(--ink3);text-transform:uppercase}
+#nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+#nav a{
+  font:500 10.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);
+  padding:7px 11px;border-radius:3px;transition:color .2s,background .2s;white-space:nowrap;
+}
+#nav a:hover{color:var(--ink)}
+#nav a.on{color:var(--gold);background:rgba(201,163,92,.08)}
+#asof{font:400 10.5px var(--mono);letter-spacing:.1em;color:var(--ink3);white-space:nowrap}
+#asof b{color:var(--ink2);font-weight:500}
+
+/* ---------- hero ---------- */
+#hero{position:relative;z-index:1;padding:140px var(--pad) 0;max-width:var(--maxw);margin:0 auto}
+#hero .kicker{display:block;margin-bottom:22px}
+#hero h1{
+  font:300 clamp(40px,6.2vw,84px)/1.04 var(--serif);letter-spacing:-.015em;max-width:13.5em;
+}
+#hero h1 em{font-style:italic;color:var(--gold);font-weight:400}
+#hero .lede{
+  margin-top:26px;max-width:640px;color:var(--ink2);font-size:clamp(15px,1.35vw,17.5px);line-height:1.65;
+}
+#hero .lede b{color:var(--ink);font-weight:500}
+
+/* KPI band */
+#kpis{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);margin-top:56px;
+}
+.kpi{background:var(--bg1);padding:20px 18px 17px;position:relative;overflow:hidden;transition:background .25s}
+.kpi:hover{background:var(--bg2)}
+.kpi .v{font:500 clamp(22px,2vw,30px)/1 var(--mono);letter-spacing:-.02em;display:flex;align-items:baseline;gap:2px}
+.kpi .v .pre,.kpi .v .post{font-size:.62em;color:var(--gold);font-weight:400}
+.kpi .l{margin-top:9px;font:500 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
+.kpi .s{margin-top:3px;font-size:11px;color:var(--ink3)}
+
+/* ticker tape */
+#tapewrap{
+  margin-top:0;border:1px solid var(--line);border-top:none;background:var(--bg1);
+  overflow:hidden;position:relative;
+}
+#tapewrap::before,#tapewrap::after{
+  content:'';position:absolute;top:0;bottom:0;width:80px;z-index:2;pointer-events:none;
+}
+#tapewrap::before{left:0;background:linear-gradient(90deg,var(--bg1),transparent)}
+#tapewrap::after{right:0;background:linear-gradient(-90deg,var(--bg1),transparent)}
+#tape{display:flex;width:max-content;animation:tape 80s linear infinite;padding:11px 0}
+#tapewrap:hover #tape{animation-play-state:paused}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){#tape{animation:none;flex-wrap:wrap;width:auto}}
+.tk{display:inline-flex;align-items:baseline;gap:7px;padding:0 18px;border-right:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.tk:hover .t{color:var(--gold2)}
+.tk .t{font:500 11.5px var(--mono);letter-spacing:.06em;color:var(--ink);transition:color .2s}
+.tk .p{font:400 11.5px var(--mono)}
+
+/* ---------- sections ---------- */
+.sec{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:96px var(--pad) 0}
+.sechead{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--line2);padding-bottom:16px;margin-bottom:8px;flex-wrap:wrap}
+.sechead .no{font:300 30px/1 var(--serif);font-style:italic;color:var(--gold);min-width:52px}
+.sechead h2{font:400 clamp(24px,2.6vw,36px)/1.1 var(--serif);letter-spacing:-.01em}
+.sechead .sub{margin-left:auto;font:italic 400 14px/1.55 var(--serif);color:var(--ink3);max-width:440px;text-align:right}
+.note{font:400 11px var(--mono);color:var(--ink3);letter-spacing:.04em;margin-top:10px}
+.note b{color:var(--ink2)}
+
+/* panels — plates with crop marks */
+.panel{background:var(--bg1);border:1px solid var(--line);margin-top:20px;position:relative}
+.panel::before,.panel::after{content:'';position:absolute;width:7px;height:7px;pointer-events:none}
+.panel::before{top:-7px;left:-7px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.panel::after{bottom:-7px;right:-7px;border-left:1px solid var(--line2);border-top:1px solid var(--line2)}
+.panel .phead{
+  display:flex;align-items:center;gap:14px;row-gap:8px;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid var(--line);
+}
+.panel .phead .t{font:500 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2)}
+.panel .phead > .t::before{
+  counter-increment:fig;content:'FIG. ' counter(fig,decimal-leading-zero);
+  color:var(--gold);margin-right:12px;letter-spacing:.14em;
+}
+.scrollx{overflow-x:auto}
+.scrollx::-webkit-scrollbar{height:8px}
+@media (max-width:1080px){#sankey{min-width:960px}}
+@media (max-width:760px){#sankey{min-width:940px;height:540px!important}}
+
+/* screener table */
+#scr{width:100%;border-collapse:collapse;font:400 12px var(--mono);min-width:780px}
+#scr th{
+  font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);
+  text-align:right;padding:11px 14px;border-bottom:1px solid var(--line2);cursor:pointer;
+  white-space:nowrap;user-select:none;transition:color .2s;
+}
+#scr th:hover{color:var(--ink)}
+#scr th.on{color:var(--gold)}
+#scr th:nth-child(1),#scr th:nth-child(2),#scr th:nth-child(3){text-align:left}
+#scr td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:right;color:var(--ink2);white-space:nowrap}
+#scr td:nth-child(1){color:var(--ink);font-weight:500}
+#scr td:nth-child(2){text-align:left;font-family:var(--sans);font-size:12.5px}
+#scr td:nth-child(3){text-align:left;font-size:10px;color:var(--ink3)}
+#scr td:nth-child(3) i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:7px}
+#scr tbody tr{cursor:pointer;transition:background .15s}
+#scr tbody tr:hover{background:var(--bg2)}
+.panel .phead .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.chart{width:100%}
+
+/* toggle pills */
+.pill{
+  font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);
+  border:1px solid var(--line2);padding:5px 12px;border-radius:2px;transition:all .2s;
+}
+.pill:hover{color:var(--ink);border-color:#3a4254}
+.pill.on{color:var(--bg0);background:var(--gold);border-color:var(--gold)}
+
+/* legend dots */
+.lgnd{display:flex;gap:14px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line)}
+.lgnd .li{display:flex;align-items:center;gap:6px;font:400 10.5px var(--mono);letter-spacing:.06em;color:var(--ink3)}
+.lgnd .li i{width:8px;height:8px;border-radius:1px;display:inline-block}
+
+/* ---------- stack (layer map) ---------- */
+#stack{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px}
+.lrow{display:grid;grid-template-columns:230px 1fr 150px;background:var(--bg1);transition:background .25s;position:relative}
+.lrow:hover{background:var(--bg2)}
+.lrow::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lc)}
+.lrow .lmeta{padding:18px 16px 18px 22px;border-right:1px solid var(--line)}
+.lrow .lmeta .ln{font:500 14.5px var(--serif);letter-spacing:.02em}
+.lrow .lmeta .lno{font:400 9.5px var(--mono);letter-spacing:.2em;color:var(--ink3);text-transform:uppercase;margin-bottom:5px}
+.lrow .lmeta .ld{font-size:11px;color:var(--ink3);margin-top:5px;line-height:1.5}
+.lrow .lchips{padding:16px;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start}
+.lrow .lstat{padding:18px 20px;border-left:1px solid var(--line);text-align:right}
+.lrow .lstat .v{font:500 19px var(--mono);color:var(--lc)}
+.lrow .lstat .k{font-size:10px;color:var(--ink3);margin-top:4px;line-height:1.45}
+.chip{
+  display:inline-flex;align-items:baseline;gap:7px;padding:7px 11px;background:var(--bg3);
+  border:1px solid var(--line2);border-radius:2px;cursor:pointer;
+  transition:transform .18s,border-color .18s,background .18s;
+}
+.chip:hover{transform:translateY(-2px);border-color:var(--lc);background:var(--bg2)}
+.chip .cn{font:500 12px var(--sans);letter-spacing:.01em}
+.chip .cc{font:400 10.5px var(--mono);color:var(--ink3)}
+.chip .cp{font:500 10.5px var(--mono)}
+.chip.dim{opacity:.55}
+
+/* ---------- detail drawer ---------- */
+#shade{position:fixed;inset:0;background:rgba(4,5,8,.6);backdrop-filter:blur(3px);z-index:80;opacity:0;pointer-events:none;transition:opacity .3s}
+#shade.open{opacity:1;pointer-events:auto}
+#drawer{
+  position:fixed;top:0;right:0;bottom:0;width:min(480px,94vw);z-index:90;
+  background:var(--bg1);border-left:1px solid var(--line2);
+  transform:translateX(102%);transition:transform .38s cubic-bezier(.32,.72,.28,1);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+#drawer.open{transform:none}
+#drawer .dh{position:sticky;top:0;background:var(--bg1);border-bottom:1px solid var(--line);padding:18px 26px 16px;z-index:2}
+#drawer .dh .row1{display:flex;align-items:center;gap:12px}
+#drawer .dh .lay{font:500 9.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;padding:4px 9px;border:1px solid;border-radius:2px}
+#drawer .dh .x{margin-left:auto;font:300 26px/1 var(--serif);color:var(--ink3);transition:color .2s;padding:2px 6px}
+#drawer .dh .x:hover{color:var(--ink)}
+#drawer .dh h3{font:400 30px/1.1 var(--serif);margin-top:12px}
+#drawer .dh .tick{font:400 12px var(--mono);color:var(--ink3);margin-top:5px;letter-spacing:.08em}
+#drawer .dbody{padding:8px 26px 40px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:18px}
+.dcell{background:var(--bg2);padding:13px 14px}
+.dcell .v{font:500 19px var(--mono)}
+.dcell .v .post{font-size:.65em;color:var(--ink3)}
+.dcell .l{font:500 9px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);margin-top:5px}
+.dsec{margin-top:24px}
+.dsec .dt{font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:9px}
+.dsec p{font-size:13.5px;color:var(--ink2);line-height:1.65}
+.dsec p b{color:var(--ink);font-weight:600}
+.bb{display:grid;gap:10px;margin-top:10px}
+.bb .case{border-left:2px solid;padding:10px 14px;background:var(--bg2);font-size:13px;line-height:1.6;color:var(--ink2)}
+.bb .case .cl{font:500 9.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;display:block;margin-bottom:4px}
+.bb .bull{border-color:var(--pos)} .bb .bull .cl{color:var(--pos)}
+.bb .bear{border-color:var(--neg)} .bb .bear .cl{color:var(--neg)}
+.meter{height:5px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--l1),var(--gold));border-radius:2px;transition:width .8s cubic-bezier(.3,.7,.3,1)}
+.dlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dlink{
+  font:400 11px var(--mono);padding:5px 10px;background:var(--bg3);border:1px solid var(--line2);
+  border-radius:2px;cursor:pointer;color:var(--ink2);transition:all .2s;
+}
+.dlink:hover{color:var(--gold2);border-color:var(--gold)}
+.dlink .arr{color:var(--ink3);margin:0 4px}
+
+/* ---------- choke points ---------- */
+#chokegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px}
+.choke{background:var(--bg1);padding:22px 20px 18px;position:relative;transition:background .25s;overflow:hidden}
+.choke:hover{background:var(--bg2)}
+.choke .stamp{
+  position:absolute;top:16px;right:14px;font:600 9px var(--mono);letter-spacing:.16em;
+  color:#c25e50;border:1.5px solid #c25e50;border-radius:2px;padding:4px 8px;
+  transform:rotate(-2deg);opacity:0;
+}
+.rv.in .choke .stamp{animation:stampin .5s cubic-bezier(.2,.85,.3,1.1) both;animation-delay:calc(.25s + var(--i)*.12s)}
+@keyframes stampin{
+  0%{transform:rotate(-2deg) scale(2.4);opacity:0}
+  55%{opacity:.95}
+  100%{transform:rotate(-2deg) scale(1);opacity:.78}
+}
+@media (prefers-reduced-motion:reduce){.rv.in .choke .stamp{animation:none;opacity:.78}}
+.choke .cv{font:500 26px/1 var(--mono);color:var(--gold)}
+.choke .ct{font:500 14px var(--serif);margin-top:10px;letter-spacing:.02em}
+.choke .cd{font-size:12px;color:var(--ink2);line-height:1.6;margin-top:7px}
+.choke .sev{display:flex;gap:3px;margin-top:14px}
+.choke .sev i{width:18px;height:4px;background:var(--bg3);border-radius:1px}
+.choke .sev i.f{background:var(--gold)}
+.choke .who{margin-top:12px;display:flex;flex-wrap:wrap;gap:5px}
+.choke .who .w{font:400 10px var(--mono);color:var(--ink3);border:1px solid var(--line2);padding:3px 7px;border-radius:2px;cursor:pointer;transition:all .2s}
+.choke .who .w:hover{color:var(--gold2);border-color:var(--gold)}
+
+/* stress signals */
+#stress{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px}
+.sig{background:var(--bg1);padding:18px 22px;display:grid;grid-template-columns:46px 1fr;gap:16px;transition:background .25s}
+.sig:hover{background:var(--bg2)}
+.sig .gauge{font:300 26px/1 var(--serif);font-style:italic;color:var(--neg);text-align:center;padding-top:2px}
+.sig h4{font:500 14.5px var(--serif);letter-spacing:.02em}
+.sig p{font-size:12.5px;color:var(--ink2);line-height:1.62;margin-top:5px}
+.sig p b{color:var(--ink);font-weight:600}
+
+/* ---------- footer ---------- */
+#foot{position:relative;z-index:1;margin-top:110px;border-top:1px solid var(--line2);padding:40px var(--pad) 60px}
+#foot .inner{max-width:var(--maxw);margin:0 auto;display:flex;gap:40px;flex-wrap:wrap;justify-content:space-between}
+#foot .col{max-width:520px}
+#foot p{font:400 11.5px/1.7 var(--mono);color:var(--ink3);letter-spacing:.02em}
+#foot p b{color:var(--ink2);font-weight:500}
+#foot .name{font:600 13px var(--serif);letter-spacing:.14em;margin-bottom:8px}
+#foot .name span{color:var(--gold)}
+
+/* ---------- reveal animation ---------- */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.25,.7,.3,1),transform .8s cubic-bezier(.25,.7,.3,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  #kpis{grid-template-columns:repeat(3,1fr)}
+  .lrow{grid-template-columns:190px 1fr}
+  .lrow .lstat{display:none}
+}
+@media (max-width:760px){
+  #brand .sub{display:none}
+  #asof{display:none}
+  #kpis{grid-template-columns:repeat(2,1fr)}
+  .lrow{grid-template-columns:1fr}
+  .lrow .lmeta{border-right:none;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .sechead .sub{text-align:left}
+}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <a id="brand" href="#top">
+    <span class="glyph">◬</span>
+    <span class="name">SILICON&nbsp;ATLAS</span>
+    <span class="sub">AI supply-chain console</span>
+  </a>
+  <nav id="nav">
+    <a href="#flow">Flow</a><a href="#stack-s">Stack</a><a href="#web">Web</a>
+    <a href="#market">Market</a><a href="#capex">Capex</a><a href="#risk">Risk</a>
+  </nav>
+  <div id="asof">PRICES <b class="du-close"></b> · RESEARCH <b class="du-research"></b></div>
+</header>
+
+<section id="hero">
+  <span class="kicker">An investor's console · 61 companies · 10 layers</span>
+  <h1>Follow the money through the <em>machine that builds intelligence.</em></h1>
+  <p class="lede">Every chatbot answer begins as <b>capex</b>: the big four hyperscalers alone have guided to <b>$710–725 billion of it this year</b> — up over 70% — flowing down through chips, fabs, lithography, memory, optics, racks and power plants. This console maps the entire chain: who pays whom, where the choke points sit, and what the market charges for each link.</p>
+  <div id="kpis"></div>
+  <div id="tapewrap"><div id="tape"></div></div>
+</section>
+
+<section class="sec" id="flow">
+  <div class="sechead rv">
+    <span class="no">01</span><h2>The Flow of Capital</h2>
+    <span class="sub">2026 spending routed down the supply chain — annualized run-rates and guidance, $B. Routings are illustrative of reported segment revenues.</span>
+  </div>
+  <div class="panel rv">
+    <div class="phead"><span class="t">Capex → Infrastructure → Suppliers → Upstream</span>
+      <div class="r"><span class="t" style="letter-spacing:.08em;color:var(--ink3)">hover / tap a ribbon for detail · click a node to trace</span></div>
+    </div>
+    <div class="scrollx"><div id="sankey" class="chart" style="height:620px"></div></div>
+  </div>
+  <p class="note"><b style="color:var(--ink)">Where are the AI labs?</b> Mostly inside the bars they pay rent to: OpenAI's ~$300B Oracle, $250B Azure, $138B AWS and ~$22B CoreWeave commitments — and Anthropic's AWS / Google / Azure deals — fund <i>those companies'</i> capex, so listing the labs alongside them would double-count the same gigawatts. Only genuine self-build appears as a source: <b style="color:var(--ink)">xAI</b>, which owns Colossus down to the turbines, and <b style="color:var(--ink)">OpenAI's direct slice</b> (Stargate equity, Broadcom custom silicon) — both estimates, gold-tinted. Sources: company guidance &amp; reported quarters as of <span class="d-research"></span>. Flows marked ~ are estimates; the diagram conserves nothing — it routes reported totals, not audited cash.</p>
+</section>
+
+<section class="sec" id="stack-s">
+  <div class="sechead rv">
+    <span class="no">02</span><h2>The Stack</h2>
+    <span class="sub">Ten layers from lithography to applications. Click any company for the investor card — metrics, bull &amp; bear, and its position in the web.</span>
+  </div>
+  <div id="stack" class="rv"></div>
+</section>
+
+<section class="sec" id="web">
+  <div class="sechead rv">
+    <span class="no">03</span><h2>The Dependency Web</h2>
+    <span class="sub">Who depends on whom. Node size = market cap. Use the lenses to expose the system's single points of failure.</span>
+  </div>
+  <div class="panel rv">
+    <div class="phead"><span class="t">Network · 61 nodes</span>
+      <div class="r" id="lenses">
+        <button class="pill on" data-lens="all">All</button>
+        <button class="pill" data-lens="taiwan">Taiwan risk</button>
+        <button class="pill" data-lens="memory">Memory</button>
+        <button class="pill" data-lens="power">Power</button>
+        <button class="pill" data-lens="openai">OpenAI web</button>
+        <button class="pill" data-lens="anthropic">Anthropic web</button>
+        <button class="pill" data-lens="silicon">Custom vs merchant</button>
+        <button class="pill" data-lens="circular">Circular $</button>
+      </div>
+    </div>
+    <div id="graph" class="chart" style="height:680px"></div>
+    <div class="lgnd" id="graphlgnd"></div>
+  </div>
+  <p class="note" id="lensnote"><b>All connections.</b> Edges are typed: supply, fabrication, memory, compute, cloud contracts, investment, models. Drag nodes; scroll to zoom. <b>Click a company to trace its suppliers (steel) and customers (brass)</b>; click again for its investor card.</p>
+</section>
+
+<section class="sec" id="market">
+  <div class="sechead rv">
+    <span class="no">04</span><h2>The Market's Map</h2>
+    <span class="sub">What the market pays for each link. Area = market cap; color = trailing 12-month return.</span>
+  </div>
+  <div class="panel rv">
+    <div class="phead"><span class="t" id="markettitle">Market cap treemap · colored by 12-mo return</span>
+      <div class="r">
+        <button class="pill on" data-view="tree">Treemap</button>
+        <button class="pill" data-view="scatter">Return vs growth</button>
+      </div>
+    </div>
+    <div id="marketchart" class="chart" style="height:640px"></div>
+    <div class="lgnd" id="marketlgnd"></div>
+  </div>
+  <p class="note">Public companies at <span class="d-close"></span> closes; private labs at last-round valuations (gold border, color-neutral). Korean/HK listings in local-price terms; returns unbenchmarked. Scatter growth = latest reported YoY, mixed fiscal periods.</p>
+  <div class="panel rv" style="margin-top:26px">
+    <div class="phead"><span class="t">Screener · click a column to sort · click a row for the card</span>
+      <div class="r"><button class="pill" id="csvbtn">Export CSV</button></div>
+    </div>
+    <div class="scrollx"><table id="scr"></table></div>
+  </div>
+</section>
+
+<section class="sec" id="capex">
+  <div class="sechead rv">
+    <span class="no">05</span><h2>The Capex Engine</h2>
+    <span class="sub">The five balance sheets funding the buildout — and the contracted future revenue already booked against it.</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:20px" id="capexgrid">
+    <div class="panel rv">
+      <div class="phead"><span class="t">Hyperscaler capex · calendar years, $B</span></div>
+      <div id="capexchart" class="chart" style="height:460px"></div>
+    </div>
+    <div class="panel rv">
+      <div class="phead"><span class="t">Contracted backlogs / RPO · $B</span></div>
+      <div id="backlogchart" class="chart" style="height:460px"></div>
+    </div>
+  </div>
+  <p class="note" id="capexnote"></p>
+</section>
+
+<section class="sec" id="risk">
+  <div class="sechead rv">
+    <span class="no">06</span><h2>The Risk Console</h2>
+    <span class="sub">Choke points — where the whole machine narrows to one company, one island, or one queue — and the stress signals an investor should watch.</span>
+  </div>
+  <div id="chokegrid" class="rv"></div>
+  <div class="panel rv" style="margin-top:26px">
+    <div class="phead"><span class="t">Stress signals · what could break</span></div>
+    <div id="stress" style="border:none;margin:0"></div>
+  </div>
+</section>
+
+<footer id="foot">
+  <div class="inner">
+    <div class="col">
+      <div class="name">SILICON <span>ATLAS</span></div>
+      <p>Market data as of <span class="d-close"></span> close; research &amp; narrative as of <span class="d-research"></span>. Latest reported quarters as noted per company. Private-company values are last-round valuations. Figures flagged "reported" or "company-stated" carry that uncertainty. Capital-flow routings are illustrative, drawn from public guidance, contracts and segment disclosures.</p>
+    </div>
+    <div class="col">
+      <p><b>Not investment advice.</b> This is a research artifact: a snapshot of a fast-moving system, assembled from public sources, for orientation — not recommendation. Markets reprice this entire diagram daily.</p>
+    </div>
+  </div>
+</footer>
+
+<div id="shade"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-label="Company detail"></aside>
+
+<script>
+/* ——— as-of dates · the ASOF line below is rewritten by verify/refresh_prices.py ——— */
+const ASOF={close:'Jun 12 2026',closeIso:'2026-06-12',research:'Jun 12 2026'};
+
+/* ================= DATA · as of 2026-06-12 =================
+   cap = market cap $B (Jun 11 2026 close) or last-round valuation (priv)
+   p   = trailing 12-mo price return %   ax = est. AI-revenue exposure %
+   pe  = forward P/E (NTM consensus)     s/r/g/b = stat line / role / bull / bear */
+const LAYERS = [
+ {id:'l0',name:'Design & Equipment', d:'lithography · etch · inspection · EDA · IP', v:'$139B', k:'2026 fab-equipment sales (SEMI)', c:'#7c97b5'},
+ {id:'l1',name:'Fabrication',        d:'foundries — one island at the center',      v:'50.5%', k:'TSMC net margin',                c:'#7da794'},
+ {id:'l2',name:'Memory & Storage',   d:'HBM oligopoly + HDD duopoly — sold out',     v:'+95%',  k:'DRAM price, one quarter',        c:'#bd8d68'},
+ {id:'l3',name:'Chips & Accelerators',d:'NVIDIA and the resistance',                 v:'$75B',  k:'NVIDIA DC revenue / quarter',    c:'#9a8cb5'},
+ {id:'l4',name:'Networking & Optics',d:'switches · lasers · cables',                 v:'sold out',k:'EML lasers (Lumentum)',        c:'#74a5a8'},
+ {id:'l5',name:'Systems & Data Centers',d:'racks · cooling · power rooms · REITs',   v:'$51B',  k:'Dell AI-server backlog',         c:'#b48794'},
+ {id:'l6',name:'Power & Energy',     d:'turbines · nuclear PPAs · the grid',         v:'100 GW',k:'GE Vernova turbine queue',       c:'#c0a468'},
+ {id:'l7',name:'Clouds',             d:'$725B/yr of capex → rentable intelligence',  v:'$2.2T+',k:'contracted cloud backlogs',      c:'#8f9bc0'},
+ {id:'l8',name:'Models & Intelligence',d:'capability, sold by the token',            v:'$965B', k:'Anthropic valuation (May 26)',   c:'#8aa179'},
+ {id:'l9',name:'Applications & Devices',d:'assistants · ads · agents · robots',      v:'3.5B',  k:'Meta daily users',               c:'#a3879e'}
+];
+
+const COMPANIES = [
+/* — 0 · Design & Equipment — */
+{id:'asml',t:'ASML',n:'ASML',l:0,cap:726,s:'<b>€8.8B</b> Q1 rev (+13%) · FY26 raised to €36–40B · China down to 19% of sales',r:'Sole maker of EUV lithography — the machines advanced chips cannot exist without; export-banned to China.',g:'Literal monopoly; every roadmap routes through it',b:'Export-control whiplash; TSMC skipping High-NA at A14'},
+{id:'amat',t:'AMAT',n:'Applied Materials',l:0,cap:451,s:'<b>$7.9B</b> FQ2 rev (+11%) · semi biz seen +30% in CY26',r:'Broadest toolset for deposition, etch, implant — the steps between lithography passes.',g:'Wins whoever wins the fab race',b:'Violently cyclical; China restrictions'},
+{id:'lrcx',t:'LRCX',n:'Lam Research',l:0,cap:466,p:322,s:'<b>$5.8B</b> Mar-qtr rev (record) · memory-fab king',r:'Etch &amp; deposition leader with deep memory exposure — a prime supercycle winner.',g:'Memory capex boom flows straight to it',b:'Most cyclical of the trio; priced for persistence'},
+{id:'klac',t:'KLAC',n:'KLA',l:0,cap:327,s:'<b>$3.4B</b> FQ3 rev · &gt;50% of process control',r:'The industry\'s quality department: finds atomic-scale defects; inspection intensity rises every node.',g:'Sticky, high-margin niche dominance',b:'Smaller market than peers; cyclicality'},
+{id:'snps',t:'SNPS',n:'Synopsys',l:0,cap:87.1,s:'<b>$2.3B</b> FQ2 rev · Ansys ($35B) integrating',r:'EDA #1 — the software every advanced chip is designed and verified in.',g:'Duopoly + physics simulation via Ansys',b:'Largest-ever design-software integration risk'},
+{id:'cdns',t:'CDNS',n:'Cadence',l:0,cap:106,s:'<b>$1.5B</b> Q1 rev (+19%) · FY26 guide raised',r:'EDA #2 — every custom-XPU program is a customer; AI-assisted chip design.',g:'Custom-silicon wave = more design starts',b:'Rich multiple; China rules'},
+{id:'arm',t:'ARM',n:'Arm',l:0,cap:402,s:'<b>$4.9B</b> FY26 rev (+23%) · DC royalties doubled · own server CPU: &gt;$2B demand',r:'Licenses the architecture in ~99% of phones and the hyperscalers\' CPUs (Graviton, Grace, Cobalt).',g:'A royalty on nearly every device made',b:'Its own chips may alienate licensees; RISC-V'},
+/* — 1 · Fabrication — */
+{id:'tsm',t:'TSM',n:'TSMC',l:1,cap:2206,p:115,s:'<b>$35.9B</b> Q1 rev (+41%) · <b>50.5%</b> net margin · HPC 61% of rev · capex $52–56B',r:'Prints ~70% of foundry output, ~90% of the leading edge; CoWoS packaging was THE 2023–25 bottleneck. $165B committed to Arizona; crown jewels stay in Taiwan.',g:'Yield, scale and trust nobody matches',b:'The single most concentrated geopolitical risk on Earth'},
+{id:'samsung',t:'005930.KS',n:'Samsung Electronics',l:1,cap:1396,s:'Q1 op profit <b>₩57.2T</b> (~8× YoY) · HBM4 qualified at NVIDIA · Tesla AI6 deal $16.5B',r:'Memory giant + foundry #2 + devices — fighting on every front at once.',g:'Only firm spanning memory, foundry, devices',b:'Foundry far behind TSMC; HBM share lost to SK Hynix'},
+{id:'smic',t:'0981.HK',n:'SMIC',l:1,cap:73.3,capNote:'H-share basis · A-shares imply ~$94B',s:'<b>7nm</b> in volume (DUV multi-patterning) · 5nm pilot · capacity targeted ~5× by 2027',r:'China\'s sanctioned national foundry — fabricates Huawei\'s Ascend AI chips without EUV.',g:'Unlimited state backing + captive demand',b:'No EUV = hard physical ceiling; 20–40% yields'},
+/* — 2 · Memory & Storage — */
+{id:'hynix',t:'000660.KS',n:'SK Hynix',l:2,cap:1006,s:'<b>₩52.6T</b> Q1 rev (+198%) · <b>72%</b> op margin · ~⅔ of NVIDIA HBM4 · sold out 2026',r:'The HBM champion — first to HBM4 volume for Vera Rubin; crossed $1T in May.',g:'Leads where AI needs memory most',b:'Memory cycles always end; Samsung/Micron closing'},
+{id:'mu',t:'MU',n:'Micron',l:2,cap:1126,s:'<b>$23.9B</b> FQ2 rev (+196%) · next-qtr GM guided <b>~81%</b> · HBM sold out',r:'America\'s memory maker, transformed by the supercycle into a trillion-dollar company.',g:'Locked HBM pricing; geopolitically favored',b:'The most cyclical business in tech; 2027–28 supply wave'},
+{id:'wdc',t:'WDC',n:'Western Digital',l:2,cap:196,p:924,s:'<b>$3.3B</b> FQ3 rev (+45%) · GM <b>50.5%</b> · "pretty much sold out" of HDDs for CY2026',r:'One half of the nearline hard-drive duopoly storing AI data lakes; lead times &gt;52 weeks.',g:'Duopoly pricing power in a genuine shortage',b:'Classic cycle: NAND substitution, double-order unwind'},
+{id:'stx',t:'STX',n:'Seagate',l:2,cap:210,p:618,s:'<b>$3.1B</b> FQ3 rev (+44%) · supply allocated <b>through CY2027</b> · HAMR shipping',r:'The other half of the HDD duopoly, with the areal-density (HAMR) technology lead.',g:'Multi-year visibility; cost-per-TB advantage',b:'+618% in a year prices in flawless HAMR execution'},
+/* — 3 · Chips & Accelerators — */
+{id:'nvda',t:'NVDA',n:'NVIDIA',l:3,cap:4968,s:'<b>$81.6B</b> Q1 FY27 rev (+85%) · DC $75.2B · GM ~75% · guide $91B · China ≈ $0',r:'Designs the GPUs, networking and CUDA software behind most of the world\'s AI — ~75–90% of accelerator revenue. Vera Rubin ships H2 2026.',g:'CUDA moat + annual platform cadence',b:'Customers becoming competitors; priced for perfection (see June 5)'},
+{id:'avgo',t:'AVGO',n:'Broadcom',l:3,cap:1812,s:'AI revenue <b>$10.8B</b> Q2 (+143%) · FY26 AI ~$56B · FY27 seen &gt;$100B',r:'Builds the hyperscalers\' custom chips (TPU, MTIA, OpenAI\'s 10GW program) and the Ethernet connecting everything.',g:'Every credible custom-silicon program routes through it',b:'Its one soft guide erased &gt;$1T from chip stocks on Jun 5'},
+{id:'amd',t:'AMD',n:'AMD',l:3,cap:849,s:'<b>$10.3B</b> Q1 rev (+38%) · DC +57% · OpenAI 6GW deal + warrant · Helios H2\'26',r:'The only full merchant alternative to NVIDIA — Instinct GPUs, EPYC CPUs, ROCm.',g:'OpenAI and Oracle anchor demand',b:'CUDA gravity; the warrant dilutes if it works'},
+{id:'intc',t:'INTC',n:'Intel',l:3,cap:639,p:556,s:'<b>$13.6B</b> Q1 rev (+7%) · 18A shipping (Panther Lake) · US gov ~10% + NVIDIA $5B',r:'The state-backed comeback — the only plausible US-flag leading-edge foundry.',g:'18A is real; Washington literally owns a tenth',b:'Foundry still loses money; AI accelerators years behind'},
+{id:'qcom',t:'QCOM',n:'Qualcomm',l:3,cap:224,s:'AI200 inference racks <b>deploying 2026</b> · anchor: Saudi Humain 200MW',r:'Mobile-chip king entering data-center inference with memory-heavy rack designs.',g:'On-device AI leadership; new TAM optionality',b:'Late entrant against giants'},
+{id:'mrvl',t:'MRVL',n:'Marvell',l:3,cap:251,s:'<b>$2.4B</b> Q1 FY27 rev (+28%) · DC = 76% of revenue · "exceptional AI bookings"',r:'Custom-silicon #2 (Amazon Trainium anchor) plus electro-optics for AI interconnect.',g:'#2 in a market that wants a #2',b:'Concentrated hyperscaler customers; Broadcom looms'},
+{id:'mpwr',t:'MPWR',n:'Monolithic Power',l:3,cap:77.6,p:139,s:'<b>$804M</b> Q1 rev (+26%) · enterprise-data segment <b>+98%</b> YoY',r:'Voltage regulators and vertical power modules feeding kilowatt-class GPU sockets.',g:'Power content per rack keeps rising',b:'TI/Infineon attacking the 800-volt transition'},
+/* — 4 · Networking & Optics — */
+{id:'anet',t:'ANET',n:'Arista Networks',l:4,cap:208,p:78,s:'<b>$2.7B</b> Q1 rev (+35%) · 2026 AI target raised to <b>$3.5B</b> · billings +54%',r:'Ethernet switching for hyperscaler AI fabrics (Microsoft, Meta anchor) — beating InfiniBand at production scale.',g:'~48% operating margins while growing 35%',b:'Supply-capped guide; two-customer concentration'},
+{id:'alab',t:'ALAB',n:'Astera Labs',l:4,cap:65.6,p:305,s:'<b>$308M</b> Q1 rev (+93%) · Scorpio fabric switch ramping into NVIDIA racks',r:'The connectivity glue inside AI racks: PCIe retimers, fabric switches, smart cables.',g:'Dollar content per rack keeps climbing',b:'~255× earnings prices in flawless execution'},
+{id:'cohr',t:'COHR',n:'Coherent',l:4,cap:76.1,p:519,s:'Datacom segment <b>+40%</b> (FQ3 rev $1.8B) · vertically integrated InP lasers',r:'Lasers-through-transceivers supplier of 800G/1.6T optics linking GPUs across clusters.',g:'In-house laser capacity in a laser-short world',b:'Capex-heavy race; industrial arm shrinking'},
+{id:'cien',t:'CIEN',n:'Ciena',l:4,cap:64.4,p:524,s:'<b>$1.57B</b> FQ2 rev (+40%) · FY26 guide raised to +32% · EPS +290%',r:'Coherent-optics leader for data-center interconnect — the links between AI campuses.',g:'DCI incumbency converting AI bandwidth to 40% growth',b:'~150× trailing earnings on 19% margins'},
+{id:'crdo',t:'CRDO',n:'Credo',l:4,cap:47.2,p:338,s:'FY26 revenue <b>+206%</b> ($1.3B) · GM 68% · optics &gt;$600M in FY27',r:'Dominant in active electrical cables linking GPUs and switches inside hyperscaler racks.',g:'Category-defining franchise at software margins',b:'Hyperscaler order timing; H1\'27 guided flat-ish'},
+{id:'lite',t:'LITE',n:'Lumentum',l:4,cap:72.3,p:959,s:'<b>$808M</b> FQ3 rev (+90%) · EML lasers <b>sold out</b> · CPO order for 2027',r:'Makes the scarcest part in AI optics — the lasers inside every 800G/1.6T transceiver.',g:'Sold-out capacity = pricing power',b:'+959% in a year; optics is historically boom-bust'},
+{id:'aph',t:'APH',n:'Amphenol',l:4,cap:190,p:78,s:'<b>$7.6B</b> Q1 rev (+58%) · orders $9.4B (b2b 1.24) · IT-datacom = 41% of sales',r:'High-speed copper, fiber and power connectors inside AI servers — plus CommScope\'s fiber plant.',g:'Diversified compounder with outsized AI leverage',b:'A hyperscaler pause now hits 41% of revenue'},
+/* — 5 · Systems & Data Centers — */
+{id:'dell',t:'DELL',n:'Dell Technologies',l:5,cap:261,p:243,s:'<b>$24.4B</b> AI-server orders in one quarter · backlog ~$51B · FY27 AI rev ~$60B',r:'The largest branded AI-server OEM — NVIDIA racks for neoclouds, sovereigns, enterprises.',g:'Unmatched order visibility (5,000+ AI customers)',b:'Memory shortages cap shipments and margins'},
+{id:'smci',t:'SMCI',n:'Super Micro',l:5,cap:18.4,p:-31,s:'<b>$10.2B</b> FQ3 rev (+123%) · AI racks &gt;80% of revenue · GM only ~10%',r:'Fast-turn designer of liquid-cooled GPU servers — first to each NVIDIA platform.',g:'Speed-to-market on new platforms',b:'Thin margins, lumpy mega-orders, share loss to Dell'},
+{id:'cls',t:'CLS',n:'Celestica',l:5,cap:45.6,p:225,s:'<b>$4.05B</b> Q1 rev (+53%) · FY26 raised to $19B · 800G→1.6T switch ramps',r:'The ODM building hyperscalers\' AI switches and compute — the quiet beneficiary of every network upgrade.',g:'Design wins across 800G/1.6T and CPO programs',b:'EMS margins; customer concentration'},
+{id:'vrt',t:'VRT',n:'Vertiv',l:5,cap:115,p:172,s:'<b>$2.65B</b> Q1 rev (+30%) · backlog $15B (+109%) · 800VDC racks with NVIDIA',r:'Power and cooling inside the AI data center — UPS, busbar, liquid cooling, services.',g:'2.9× book-to-bill; co-designing next-gen racks',b:'Beta 2.0 expectations; EMEA fell 29%'},
+{id:'etn',t:'ETN',n:'Eaton',l:5,cap:152,p:23,s:'<b>$7.5B</b> Q1 rev (+17%) · electrical backlog <b>+48%</b> · DC orders ~+240%',r:'The electrical room of the data center: switchgear, distribution, UPS, now thermal (Boyd).',g:'12 years of demand at 2025 build rates (mgmt math)',b:'Margin squeeze while digesting $11B of deals'},
+{id:'eqix',t:'EQIX',n:'Equinix',l:5,cap:104,p:18,s:'Record bookings · <b>~60%</b> of largest deals AI-related · FY26 raised',r:'The interconnection hub where clouds, carriers and AI inference meet — 8 of top-10 model providers on-platform.',g:'Network-effect moat commands premium pricing',b:'Power and grid interconnects gate growth'},
+{id:'dlr',t:'DLR',n:'Digital Realty',l:5,cap:64.6,p:5,s:'<b>200MW</b> single AI lease (largest ever) · 1.2GW pipeline, 61% pre-leased',r:'Wholesale data-center REIT supplying powered shells for AI training and inference.',g:'$1.8B contracted backlog at 11%+ yields',b:'REIT cost of capital vs hyperscaler bargaining power'},
+/* — 6 · Power & Energy — */
+{id:'gev',t:'GEV',n:'GE Vernova',l:6,cap:251,p:91,s:'Turbine queue <b>~100 GW</b> · slots ~sold out toward 2030 · Q1 orders +71%',r:'The picks-and-shovels power OEM: heavy-duty gas turbines, grid equipment, nuclear services.',g:'~2.5 years of revenue in backlog, with pricing power',b:'Delivering into a possible capex air pocket at a premium multiple'},
+{id:'ceg',t:'CEG',n:'Constellation Energy',l:6,cap:90.2,p:-15,s:'Q1 rev <b>+64%</b> (Calpine) · Crane/TMI restart H2 2027 for Microsoft · Meta 1.1GW',r:'Largest US clean-baseload owner signing hyperscaler nuclear PPAs (Microsoft, Meta).',g:'147M MWh/yr of nuclear output to contract at premiums',b:'PJM regulatory friction is gating new data-center deals'},
+{id:'vst',t:'VST',n:'Vistra',l:6,cap:50.2,p:-12,s:'Q1 rev <b>+43%</b> · Meta nuclear PPAs <b>2.6 GW</b> (Perry, Davis-Besse) · +5.5GW gas M&amp;A',r:'Texas-based merchant generator selling 20-year nuclear power to Meta\'s AI buildout.',g:'Newly investment-grade; ~30% of shares retired since 2021',b:'Retail arm swings with weather; stock lagging the story'},
+{id:'nee',t:'NEE',n:'NextEra Energy',l:6,cap:179,p:17,s:'Backlog record <b>33 GW</b> · 30+ data-center hubs · picked for 9.5 GW US-Japan gas build',r:'The renewables-and-storage giant supplying data-center load at utility scale.',g:'Biggest clean-energy machine in America',b:'9.5GW selection still lacks definitive agreements; rate/tax policy'},
+{id:'tln',t:'TLN',n:'Talen Energy',l:6,cap:16.3,p:29,s:'AWS PPA: <b>1.92 GW</b> nuclear through 2042 (~$18B) · Q1 EBITDA +137%',r:'Independent power producer whose Susquehanna plant anchors Amazon\'s Pennsylvania AI campus.',g:'Contracted nuclear + full PJM capacity-price leverage',b:'Single-asset concentration; fresh $4B of debt'},
+{id:'oklo',t:'OKLO',n:'Oklo',l:6,cap:10.0,p:-15,s:'<b>~14 GW</b> pipeline (Switch 12, Meta 1.2, Equinix 0.5) · first reactor: 2028 · $2.5B cash',r:'SMR developer planning to build-own-operate small fast reactors sold straight to data centers.',g:'Multi-year cash runway; NRC milestones landing',b:'Pre-revenue; pipeline is LOIs, not PPAs; timeline already slipped'},
+/* — 7 · Clouds — */
+{id:'msft',t:'MSFT',n:'Microsoft',l:7,cap:2876,s:'Azure <b>+40%</b> · AI run-rate $37B (+123%) · RPO <b>$627B</b> · capex ~$190B',r:'The enterprise toll road: Azure + Copilot (20M paid seats) + 27% of OpenAI + Anthropic on Azure.',g:'Wins whichever lab wins',b:'$190B/yr must convert to earnings'},
+{id:'amzn',t:'AMZN',n:'Amazon',l:7,cap:2547,s:'AWS <b>+28%</b> (fastest in 15 qtrs) · backlog $364B + &gt;$100B Anthropic · capex ~$200B',r:'The neutral utility — every model for rent, plus &gt;$20B/yr of its own Trainium/Graviton silicon.',g:'Custom silicon proven at volume; Anthropic alliance',b:'Free cash flow collapsed ~95% under capex'},
+{id:'googl',t:'GOOGL',n:'Alphabet',l:7,cap:4410,s:'Cloud <b>+63%</b> · backlog $462B · TPUs now sold externally · capex $180–190B',r:'The only full-stack player: TPUs → Gemini → Search/Android/YouTube. #2 company on Earth.',g:'Vertical integration nobody else has',b:'Antitrust appeals; AI answers vs search economics'},
+{id:'orcl',t:'ORCL',n:'Oracle',l:7,cap:522,s:'RPO <b>$638B</b> (+363%) · OCI +93% · FCF negative · raising ~$40B more',r:'The leveraged bet: borrowed ~$125B+ to build Stargate-scale capacity, largely for OpenAI.',g:'Contracted growth no one else can show',b:'One money-losing mega-customer; the market\'s AI-credit proxy (−47% from peak)'},
+{id:'crwv',t:'CRWV',n:'CoreWeave',l:7,cap:57.0,s:'<b>$99.4B</b> backlog vs $52B market cap · Q1 rev +112% · &gt;3.5GW contracted',r:'The flagship neocloud — GPUs only, financed with GPU-collateralized debt.',g:'OpenAI, Meta, Google and Anthropic all customers',b:'Debt against fast-aging collateral'},
+{id:'nbis',t:'NBIS',n:'Nebius',l:7,cap:61.7,p:367,s:'Q1 rev <b>+684%</b> · Microsoft $17.4B contract · backlog ~$50B · capex $20–25B',r:'Pure-play neocloud renting NVIDIA clusters to Microsoft and Meta; 3.5GW power contracted.',g:'"Everything we build, we sell"',b:'$20–25B capex on &lt;$1B trailing revenue'},
+{id:'iren',t:'IREN',n:'IREN',l:7,cap:21.7,p:649,s:'Microsoft <b>$9.7B</b> GB300 deal · NVIDIA $5.6B combined · ARR $3.1B contracted',r:'Bitcoin-miner-turned-neocloud converting owned cheap power into contracted GPU cloud.',g:'Anchor contracts on owned land and power',b:'GAAP losses; $5.8B of Dell GPUs to fund'},
+/* — 8 · Models & Intelligence — */
+{id:'openai',t:'PRIVATE',n:'OpenAI',l:8,cap:852,capNote:'$852B · Mar 2026 round',priv:1,s:'<b>~900M</b> weekly users · &gt;$25B annualized rev · confidential IPO filed (&gt;$1T target)',r:'ChatGPT — the consumer giant. Compute reframed to ~$600B through 2030; Microsoft 27%, Foundation 26%.',g:'Strongest consumer brand in AI',b:'Multi-billion losses into 2028+; every partner is a rival'},
+{id:'anthropic',t:'PRIVATE',n:'Anthropic',l:8,cap:965,capNote:'$965B · May 2026 Series H',priv:1,s:'<b>$30B+</b> run-rate (Apr) · ~80% enterprise · Claude 5 tops leaderboards (Jun 9)',r:'The enterprise-and-safety lab — most valuable startup on Earth; buys compute from AWS, Google AND Microsoft.',g:'Coding/agents leadership; captive to no single cloud',b:'Growth figures company-stated pending IPO filing'},
+{id:'deepmind',t:'(GOOGL)',n:'Google DeepMind',l:8,cap:null,capNote:'inside Alphabet',priv:1,s:'Gemini 3.5 (I/O 2026) · ~1B-user app trajectory · 3.2 quadrillion tokens/mo',r:'The deepest research bench in AI — and it needs nobody\'s chips or cloud. Powers Apple\'s new Siri.',g:'TPUs + research pedigree + distribution',b:'Must monetize without breaking Search'},
+{id:'metaai',t:'(META)',n:'Meta Superintelligence Labs',l:8,cap:null,capNote:'inside Meta',priv:1,s:'<b>Muse Spark</b> (Apr 2026) — closed-source · the open-weights era ended here',r:'Zuckerberg\'s $14.3B talent acquisition built a lab that abandoned Llama\'s openness for frontier secrecy.',g:'Unlimited compute and 3.5B users to deploy into',b:'Public org turbulence; open-source goodwill spent'},
+{id:'xai',t:'PRIVATE',n:'xAI (SpaceX)',l:8,cap:250,capNote:'$250B · Feb 2026 merger',priv:1,s:'Colossus 2: first <b>&gt;1GW</b> training cluster · merged into SpaceX ($1.25T) pre-IPO',r:'The fastest infrastructure builder alive, now fused with rockets, Starlink and Tesla\'s orbit.',g:'Gigawatt compute + Musk capital machine',b:'Grok 5 delayed; deepfake-scandal litigation'},
+{id:'mistral',t:'PRIVATE',n:'Mistral AI',l:8,cap:14,capNote:'~€12B+ · 2025–26 rounds',priv:1,s:'Mistral 3 open weights · ASML is anchor shareholder (~11%) · 200MW EU compute',r:'Europe\'s champion — sovereignty as strategy, efficiency as necessity.',g:'EU procurement tailwind; developer goodwill',b:'A fraction of US labs\' compute'},
+{id:'deepseek',t:'PRIVATE',n:'DeepSeek',l:8,cap:null,capNote:'undisclosed',priv:1,s:'V4: <b>1.6T params</b>, MIT license, ~5–30× cheaper APIs · trains on NVIDIA, infers on Ascend',r:'China\'s open-weights shockmaker — the Jan 2025 release that cut $600B off NVIDIA in a day.',g:'Price-performance disruption at global scale',b:'Chip access is the ceiling'},
+/* — 9 · Applications & Devices — */
+{id:'aapl',t:'AAPL',n:'Apple',l:9,cap:4267,s:'<b>$111B</b> FQ2 rev (+17%) · Siri rebuilt on Gemini (~$1B/yr) · capex ~$14B',r:'The patient distributor: 2B+ devices of edge AI, rented frontier brains, near-record stock.',g:'Owns the customer and the device',b:'Assistant brain rented from a direct rival'},
+{id:'meta',t:'META',n:'Meta Platforms',l:9,cap:1439,s:'<b>$56.3B</b> Q1 rev (+33%) · capex $125–145B · 8,000 AI-restructuring layoffs',r:'AI\'s biggest internal customer — recommendations and gen-AI ads monetizing 3.5B daily users.',g:'Proven AI→revenue loop in ads',b:'Hyperscaler spending without a cloud business'},
+{id:'tsla',t:'TSLA',n:'Tesla',l:9,cap:1509,s:'Robotaxis unsupervised in <b>3 Texas metros</b> · AI5 taped out · Optimus line at Fremont',r:'The physical-AI wager: cars, robots and chips as one vertically-integrated bet.',g:'Real-world driving data moat',b:'Waymo is far ahead today; revenue "minimal until 2027"'},
+{id:'pltr',t:'PLTR',n:'Palantir',l:9,cap:307,s:'<b>+85%</b> Q1 revenue · US commercial +133% · Rule of 40 score: 145',r:'The purest application-layer AI bet — operational AI for governments and enterprises.',g:'Growth + margins without software peer',b:'~100× forward sales; perfection pre-priced'},
+{id:'crm',t:'CRM',n:'Salesforce',l:9,cap:135,s:'Agentforce ARR <b>$1.2B</b> (+205%) · stock roughly halved in a year',r:'The agent-disruption test case: AI products scaling fast while the multiple collapses.',g:'Distribution + data in every sales org',b:'Agents vs seat-based pricing'},
+{id:'now',t:'NOW',n:'ServiceNow',l:9,cap:105,s:'Subscriptions <b>+22%</b> · 2026 AI target raised to $1.5B · $1M+ AI deals +130%',r:'Enterprise workflows with AI attached — punished by the same SaaS fears anyway.',g:'AI attached to sticky workflows',b:'Agent-native challengers; sector derating'}
+];
+
+/* ——— typed dependency edges: [from, to, type, label] · from supplies/funds to ——— */
+const ETYPES = {
+ supply:{c:'#7c97b5',name:'Equipment supply'},
+ ip:    {c:'#93a0b8',name:'Design IP / EDA'},
+ fab:   {c:'#7da794',name:'Manufactures for'},
+ memory:{c:'#bd8d68',name:'Memory / storage'},
+ compute:{c:'#9a8cb5',name:'Chips & systems'},
+ network:{c:'#74a5a8',name:'Networking & optics'},
+ systems:{c:'#b48794',name:'Racks · DC · shells'},
+ power: {c:'#c0a468',name:'Power supply / PPA'},
+ cloud: {c:'#8f9bc0',name:'Cloud & compute contracts'},
+ invest:{c:'#c9a35c',name:'Investment / stake'},
+ model: {c:'#8aa179',name:'Models power products'},
+ owns:  {c:'#6a7180',name:'Owns'}
+};
+const EDGES = [
+ ['asml','tsm','supply','EUV lithography'],['asml','samsung','supply','EUV'],['asml','intc','supply','first High-NA EUV'],
+ ['asml','mu','supply','EUV for DRAM'],['asml','hynix','supply','EUV for DRAM'],['asml','smic','supply','DUV only — EUV banned'],
+ ['amat','tsm','supply','deposition · etch'],['amat','samsung','supply','fab tools'],['amat','mu','supply','fab tools'],
+ ['lrcx','samsung','supply','etch · deposition'],['lrcx','hynix','supply','memory etch'],['lrcx','mu','supply','memory etch'],
+ ['klac','tsm','supply','inspection'],['klac','intc','supply','metrology'],
+ ['snps','nvda','ip','EDA design software'],['snps','avgo','ip','EDA'],['cdns','amd','ip','EDA design software'],['cdns','avgo','ip','EDA'],
+ ['arm','nvda','ip','Grace CPU IP'],['arm','qcom','ip','CPU architecture'],['arm','amzn','ip','Graviton IP'],['arm','msft','ip','Cobalt IP'],['arm','aapl','ip','architecture license'],
+ ['tsm','nvda','fab','prints Blackwell & Rubin'],['tsm','amd','fab','prints Instinct'],['tsm','avgo','fab','prints XPUs'],
+ ['tsm','qcom','fab','prints Snapdragon'],['tsm','mrvl','fab','prints custom silicon'],['tsm','aapl','fab','prints A- & M-series'],
+ ['samsung','tsla','fab','AI6 chips · $16.5B'],['smic','deepseek','fab','Ascend chips (via Huawei)'],
+ ['hynix','nvda','memory','HBM4 — ~⅔ of orders'],['mu','nvda','memory','HBM4'],['samsung','nvda','memory','HBM4'],['mu','amd','memory','HBM'],
+ ['wdc','amzn','memory','nearline HDD ◦'],['stx','msft','memory','nearline HDD ◦'],
+ ['mpwr','nvda','compute','rack power modules'],
+ ['nvda','msft','compute','GB300 / VR200 fleets'],['nvda','amzn','compute','GPU fleets'],['nvda','googl','compute','GPU fleets'],
+ ['nvda','orcl','compute','450K GB200s at Abilene'],['nvda','crwv','compute','GPU fleets'],['nvda','meta','compute','GPU fleets'],
+ ['nvda','xai','compute','Colossus GPUs'],['nvda','tsla','compute','training clusters'],['nvda','nbis','compute','GPU fleets'],['nvda','iren','compute','$5.6B GPUs'],
+ ['amd','orcl','compute','50K MI450s'],['amd','openai','compute','6 GW Instinct + warrant'],
+ ['avgo','googl','compute','TPU co-design'],['avgo','meta','compute','MTIA co-design'],['avgo','openai','compute','10 GW custom XPUs'],
+ ['mrvl','amzn','compute','Trainium co-design'],
+ ['anet','msft','network','AI Ethernet fabrics'],['anet','meta','network','AI Ethernet fabrics'],['alab','nvda','network','rack connectivity'],
+ ['lite','googl','network','EML lasers · 800G ◦'],['cohr','amzn','network','800G/1.6T optics ◦'],['crdo','msft','network','active electrical cables ◦'],
+ ['cien','msft','network','campus interconnect ◦'],['aph','dell','network','connectors'],
+ ['dell','crwv','systems','GPU servers'],['dell','iren','systems','$5.8B GB300 racks'],['smci','xai','systems','Colossus racks'],['cls','googl','systems','ODM switches ◦'],
+ ['vrt','msft','systems','power & cooling ◦'],['vrt','dlr','systems','DC infrastructure'],['etn','eqix','systems','switchgear ◦'],['etn','amzn','systems','electrical ◦'],
+ ['dlr','msft','systems','powered shells ◦'],['eqix','amzn','systems','interconnection ◦'],
+ ['ceg','msft','power','Crane (TMI) restart PPA'],['ceg','meta','power','1.1 GW Clinton PPA'],['vst','meta','power','2.6 GW nuclear PPAs'],
+ ['tln','amzn','power','1.92 GW Susquehanna PPA'],['gev','orcl','power','turbines · Stargate sites ◦'],['nee','googl','power','renewables PPAs ◦'],
+ ['oklo','meta','power','1.2 GW SMR LOI'],['oklo','eqix','power','0.5 GW SMR LOI'],
+ ['msft','openai','cloud','$250B Azure commit'],['orcl','openai','cloud','~$300B Stargate contract'],
+ ['amzn','openai','cloud','$38B + $100B AWS expansion'],
+ ['crwv','openai','cloud','~$22.4B contracts'],['crwv','meta','cloud','~$35.2B contracts'],
+ ['amzn','anthropic','cloud','&gt;$100B AWS · Project Rainier'],['googl','anthropic','cloud','~1M TPUs · &gt;1 GW'],['msft','anthropic','cloud','$30B Azure commit'],
+ ['orcl','meta','cloud','~$20B OCI (reported)'],['googl','meta','cloud','&gt;$10B Google Cloud deal'],
+ ['nbis','msft','cloud','$17.4B capacity contract'],['iren','msft','cloud','$9.7B GB300 contract'],
+ ['amd','meta','compute','6 GW Instinct (Feb 2026)'],
+ ['nvda','openai','invest','$30B (the $100B LOI lapsed)'],['amzn','openai','invest','$50B — largest check, Feb 2026 round'],
+ ['nvda','anthropic','invest','$10B (Nov 2025)'],['googl','anthropic','invest','up to $40B (Apr 2026)'],['nvda','intc','invest','$5B stake'],
+ ['msft','openai','invest','~27% equity (~$135B)'],['tsla','xai','invest','$2B'],
+ ['googl','deepmind','owns','Alphabet lab'],['meta','metaai','owns','Meta lab'],
+ ['deepmind','aapl','model','Gemini powers Siri (~$1B/yr)'],['openai','msft','model','models inside Copilot'],['anthropic','pltr','model','Claude in gov & defense'],
+ ['openai','crm','model','models in Agentforce'],['anthropic','crm','model','Claude in Agentforce'],['amzn','crm','cloud','Hyperforce runs on AWS'],
+ ['nvda','now','compute','agentic-AI co-dev (Apriel)'],['msft','now','cloud','Now Assist on Azure']
+];
+
+/* ——— overlay maps · PERF and PE are rewritten by verify/refresh_prices.py (Yahoo Finance basis) ——— */
+/* trailing 12-mo price return %, as of ASOF.close; Asian listings in local price terms */
+const PERF = {asml:141,amat:227,klac:188,snps:-8,cdns:25,arm:173,mu:762,nvda:42,avgo:50,amd:339,qcom:37,mrvl:313,samsung:411,
+hynix:796,smic:80,msft:-19,amzn:11,googl:106,orcl:-8,crwv:-30,aapl:46,meta:-18,tsla:26,pltr:-5,crm:-38,now:-50,
+lrcx:309,tsm:100,wdc:920,stx:654,intc:512,mpwr:121,anet:72,alab:306,cohr:380,cien:514,crdo:244,lite:987,aph:65,
+dell:261,smci:-29,cls:203,vrt:162,etn:20,eqix:20,dlr:7,gev:92,ceg:-15,vst:-14,nee:20,tln:30,oklo:-10,nbis:383,
+iren:497};
+/* forward P/E, consensus as of ASOF.close (initial: stockanalysis.com; refreshes: Yahoo Finance) */
+const PE = {nvda:16.1,amd:39.7,avgo:19.7,tsm:21.8,mu:8.9,asml:39.3,amat:34.9,lrcx:46.7,klac:49.7,arm:123.2,mrvl:46.5,
+anet:37.1,vrt:33.9,gev:38.1,dell:19.0,msft:20.0,googl:25.0,amzn:24.0,meta:15.7,orcl:16.7,aapl:30.3,pltr:61.8,
+crm:10.6,now:20.2,tsla:160.6,ceg:18.6,etn:24.9,aph:27.2,eqix:54.6,intc:82.4,snps:26.4,cdns:40.9,samsung:5.6,
+smic:53.0,hynix:5.3,wdc:31.7,stx:34.9,qcom:19.9,mpwr:52.4,alab:91.0,cohr:48.0,cien:47.3,crdo:29.4,lite:51.4,
+smci:9.6,cls:26.5,dlr:64.2,vst:13.6,nee:19.5,tln:10.1,nbis:672.5};
+/* est. AI / data-center revenue exposure %, analyst judgment vs filings (verified, 3 corrections applied) */
+const AX = {asml:40,amat:45,lrcx:50,klac:50,snps:30,cdns:30,arm:20,tsm:55,samsung:50,hynix:80,mu:56,wdc:70,stx:70,
+nvda:92,avgo:55,amd:55,intc:20,qcom:10,mrvl:75,mpwr:35,anet:80,alab:100,cohr:70,cien:40,crdo:90,lite:65,aph:35,
+dell:30,smci:85,cls:65,vrt:80,etn:18,eqix:100,dlr:100,gev:25,ceg:15,vst:20,nee:10,tln:30,oklo:100,msft:35,amzn:20,
+googl:18,orcl:40,crwv:100,nbis:95,iren:60,aapl:5,meta:15,tsla:15,pltr:75,crm:10,now:15};
+/* latest headline YoY revenue growth % (as reported in stat lines; null = not comparable) */
+const GN = {asml:13,amat:11,cdns:19,arm:23,tsm:41,hynix:198,mu:196,wdc:45,stx:44,nvda:85,avgo:143,amd:38,intc:7,
+mrvl:28,mpwr:26,anet:35,alab:93,cohr:40,cien:40,crdo:206,lite:90,aph:58,smci:123,cls:53,vrt:30,etn:17,ceg:64,vst:43,
+msft:18,amzn:28,googl:22,orcl:21,crwv:112,nbis:684,aapl:17,meta:33,tsla:16,pltr:85,crm:13,now:22,snps:39,klac:14};
+
+/* ——— sankey: 2026E capital routing ($B, illustrative) ——— */
+const SK = {
+ nodes:[
+  {name:'Microsoft',        c:'#8f9bc0', d:0, note:'~$190B CY26 capex guidance'},
+  {name:'Amazon',           c:'#8f9bc0', d:0, note:'~$200B CY26 capex — largest anywhere'},
+  {name:'Alphabet',         c:'#8f9bc0', d:0, note:'$180–190B CY26 capex'},
+  {name:'Meta',             c:'#a3879e', d:0, note:'$125–145B CY26 capex'},
+  {name:'Oracle',           c:'#8f9bc0', d:0, note:'Stargate buildout, debt-financed'},
+  {name:'Neoclouds',        c:'#8f9bc0', d:0, note:'CoreWeave · Nebius · IREN and peers'},
+  {name:'OpenAI (direct)',  c:'#a89272', d:0, note:'Direct build only, est. — Stargate JV equity + custom-XPU purchases (Broadcom 10GW program, deliveries from late 2026). The other ~90% of OpenAI\'s spending is RENT: ~$300B Oracle, $250B Azure, $138B AWS, $22B CoreWeave commitments arrive via those bars instead'},
+  {name:'xAI (Colossus)',   c:'#a89272', d:0, note:'The one lab that builds rather than rents: self-owned Memphis gigawatt campuses, its own gas turbines, ~$20B GPU-backed SPV (NVIDIA-invested) + equity raises. est.'},
+  {name:'Sovereign & other',c:'#6a7180', d:0, note:'Gulf funds (Humain, G42/Stargate UAE), enterprise & telco. China hyperscalers (Alibaba · Tencent · ByteDance) are NOT mapped here'},
+  {name:'2026E capex pool', c:'#c9a35c', d:1, note:'US-led data-center capex 2026E incl. AI-lab direct build, est. ~$935B (China domestic spend not mapped). Big-four guidance: $710–725B, up ~72–75% YoY (verified)'},
+  {name:'Compute systems',  c:'#9a8cb5', d:2, note:'GPUs, XPUs, CPUs, servers — ~58% of spend'},
+  {name:'Networking & optics',c:'#74a5a8', d:2, note:'Switches, transceivers, cables — ~9%'},
+  {name:'Facilities & land',c:'#b48794', d:2, note:'Shells, construction, leases — ~21%'},
+  {name:'Power & cooling',  c:'#c0a468', d:2, note:'Turbines, switchgear, thermal, PPAs — ~12%'},
+  {name:'NVIDIA',           c:'#9a8cb5', d:3, note:'~75–90% of accelerator revenue'},
+  {name:'AMD',              c:'#9a8cb5', d:3, note:'Instinct + EPYC data-center'},
+  {name:'Broadcom · Marvell',c:'#9a8cb5', d:3, note:'Custom XPUs (TPU, MTIA, OpenAI) + switch silicon'},
+  {name:'Server OEM / ODM', c:'#b48794', d:3, note:'Dell · Supermicro · Celestica assembly value'},
+  {name:'Arista & optics',  c:'#74a5a8', d:3, note:'Arista · Coherent · Lumentum · Ciena · Credo · Astera · Amphenol'},
+  {name:'DC construction & REITs',c:'#b48794', d:3, note:'Builders, land, Equinix/Digital Realty shells'},
+  {name:'Electrical & thermal',c:'#c0a468', d:3, note:'Vertiv · Eaton — the data center\'s power room'},
+  {name:'Generation & grid',c:'#c0a468', d:3, note:'GE Vernova turbines · utility PPAs (CEG, VST, NEE, TLN)'},
+  {name:'TSMC',             c:'#7da794', d:4, note:'Wafers + CoWoS advanced packaging'},
+  {name:'HBM memory',       c:'#bd8d68', d:4, note:'SK Hynix ~⅔ of NVIDIA HBM4 · Micron · Samsung'},
+  {name:'Fab equipment',    c:'#7c97b5', d:5, note:'ASML · Applied Materials · Lam · KLA — $139B 2026 industry sales'}
+ ],
+ links:[
+  ['Microsoft','2026E capex pool',190,'CY26 guidance ~$190B'],
+  ['Amazon','2026E capex pool',200,'CY26 ~$200B — the largest capex anywhere'],
+  ['Alphabet','2026E capex pool',185,'CY26 $180–190B'],
+  ['Meta','2026E capex pool',135,'CY26 $125–145B'],
+  ['Oracle','2026E capex pool',70,'~$70B CY26E (debt-funded Stargate capacity)'],
+  ['Neoclouds','2026E capex pool',55,'CoreWeave + Nebius + IREN + peers — substantially OpenAI / Meta / Microsoft offtake wearing a different balance sheet'],
+  ['OpenAI (direct)','2026E capex pool',30,'~$30B est. direct: Stargate equity + Broadcom XPU purchases. Rented compute (~$300B Oracle · $250B Azure · $138B AWS) flows through those bars'],
+  ['xAI (Colossus)','2026E capex pool',25,'~$25B est. — self-built Memphis campuses, own turbines, GPU SPV'],
+  ['Sovereign & other','2026E capex pool',45,'Gulf (Humain, G42), enterprise, telco'],
+  ['2026E capex pool','Compute systems',545,'GPUs, XPUs, servers'],
+  ['2026E capex pool','Networking & optics',83,'the cluster\'s nervous system'],
+  ['2026E capex pool','Facilities & land',195,'shells, construction, leases'],
+  ['2026E capex pool','Power & cooling',112,'electricity is the binding constraint'],
+  ['Compute systems','NVIDIA',355,'FY27 revenue ~run-rate of guidance; xAI\'s Colossus is a marquee buyer'],
+  ['Compute systems','AMD',45,'Instinct ramp (OpenAI 6GW + Meta 6GW, Oracle)'],
+  ['Compute systems','Broadcom · Marvell',80,'custom XPU programs ~$56B AI rev FY26 (incl. OpenAI 10GW) + Marvell'],
+  ['Compute systems','Server OEM / ODM',65,'integration & assembly value-add'],
+  ['Networking & optics','Arista & optics',57,'switches, 800G/1.6T optics, cables'],
+  ['Networking & optics','Broadcom · Marvell',26,'Tomahawk/Jericho switch silicon, DSPs'],
+  ['Facilities & land','DC construction & REITs',195,'shells, land, powered leases'],
+  ['Power & cooling','Electrical & thermal',48,'Vertiv, Eaton: UPS, busbar, liquid cooling'],
+  ['Power & cooling','Generation & grid',64,'turbines (xAI\'s own included), interconnects, nuclear PPAs'],
+  ['NVIDIA','TSMC',65,'wafers + CoWoS for Blackwell/Rubin'],
+  ['NVIDIA','HBM memory',61,'HBM4 — biggest single BOM line'],
+  ['AMD','TSMC',14,'Instinct/EPYC wafers'],
+  ['AMD','HBM memory',10,'HBM for MI400 series'],
+  ['Broadcom · Marvell','TSMC',24,'XPU wafers'],
+  ['TSMC','Fab equipment',56,'TSMC capex $52–56B'],
+  ['HBM memory','Fab equipment',55,'memory supercycle capex (SK Hynix, Micron, Samsung)']
+ ]
+};
+
+/* ——— hyperscaler capex, calendar years $B (2022–25 ≈ actuals; 2026 = guidance midpoint) ——— */
+const CAPEX = {
+ years:['2022','2023','2024','2025','2026E'],
+ series:[
+  {id:'msft', n:'Microsoft', c:'#8f9bc0', v:[24.8,41.2,75.6,118,190]},
+  {id:'amzn', n:'Amazon',    c:'#c0a468', v:[63.6,52.7,83,131.8,200]},
+  {id:'googl',n:'Alphabet',  c:'#7da794', v:[31.5,32.3,52.5,91.4,185]},
+  {id:'meta', n:'Meta',      c:'#a3879e', v:[32,28.1,39.2,72.2,135]},
+  {id:'orcl', n:'Oracle',    c:'#9a8cb5', v:[6.7,6.9,10.7,35.5,70]}
+ ],
+ note:'Calendar-year aggregations of quarterly filings (verified); 2026E = guidance midpoints as of June 2026 — big-four midpoints ≈ <b>$710B</b> (top of ranges ≈ $725B), up ~72–75% YoY. Amazon includes retail/logistics capex.'
+};
+
+/* ——— contracted backlogs / RPO, $B ——— */
+const BACKLOGS = [
+ {n:'Oracle RPO',            v:638, c:'#8f9bc0', s:'+363% YoY · largely OpenAI/Stargate'},
+ {n:'Microsoft RPO',         v:627, c:'#8f9bc0', s:'commercial bookings backlog'},
+ {n:'Alphabet backlog',      v:462, c:'#8f9bc0', s:'Google Cloud, pre-Anthropic ramp'},
+ {n:'AWS backlog',           v:364, c:'#8f9bc0', s:'before >$100B Anthropic commit'},
+ {n:'CoreWeave backlog',     v:99.4,c:'#74a5a8', s:'vs $52B market cap'},
+ {n:'Dell AI-server backlog',v:51,  c:'#b48794', s:'$24.4B of orders in one quarter'},
+ {n:'Nebius backlog',        v:50,  c:'#74a5a8', s:'incl. Microsoft $17.4B'},
+ {n:'Vertiv backlog',        v:15,  c:'#c0a468', s:'+109% YoY · book-to-bill 2.9×'}
+];
+
+/* ——— choke points ——— */
+const CHOKES = [
+ {v:'1 company', t:'EUV lithography', sev:5, who:['asml'], stamp:'SINGLE SOURCE',
+  d:'Every advanced chip on Earth is printed by ASML\'s machines. No second source exists; export to China is banned outright.'},
+ {v:'~90%', t:'Leading-edge foundry', sev:5, who:['tsm'], stamp:'ONE ISLAND',
+  d:'TSMC prints ~90% of leading-edge logic — NVIDIA, AMD, Broadcom, Apple — with most capacity on one island 110 miles from China.'},
+ {v:'3 suppliers', t:'High-bandwidth memory', sev:4, who:['hynix','mu','samsung'], stamp:'SOLD OUT',
+  d:'SK Hynix, Micron, Samsung. 2026 supply is sold out; SK Hynix holds ~⅔ of NVIDIA\'s HBM4. Meaningful new capacity lands 2027–28.'},
+ {v:'2× again', t:'Advanced packaging', sev:4, who:['tsm'], stamp:'CAPACITY GATED',
+  d:'CoWoS was THE bottleneck of 2023–25; TSMC is doubling capacity again. Every accelerator needs it. Yields gate everything downstream.'},
+ {v:'sold out', t:'EML lasers & optics', sev:3, who:['lite','cohr'], stamp:'ZERO SLACK',
+  d:'Lumentum is sold out of the lasers inside every 800G/1.6T transceiver. Clusters cannot scale without the links between GPUs.'},
+ {v:'CY2027', t:'Nearline hard drives', sev:3, who:['wdc','stx'], stamp:'ALLOCATED',
+  d:'The WD/Seagate duopoly is allocated through calendar 2027; lead times exceed 52 weeks. AI data lakes still live on spinning disk.'},
+ {v:'~100 GW', t:'Gas turbines', sev:4, who:['gev'], stamp:'QUEUED TO 2030',
+  d:'GE Vernova\'s order queue stretches toward 2030. GPUs arrive in months; the power plant feeding them takes years.'},
+ {v:'years', t:'Grid interconnection', sev:5, who:['ceg','vst','nee','tln'], stamp:'GRID-CONSTRAINED',
+  d:'PJM and peer queues gate every gigawatt campus. Electricity — not silicon — is the binding constraint of 2026–28.'}
+];
+
+/* ——— stress signals ——— */
+const STRESS = [
+ {t:'Oracle: the credit canary',
+  d:'−47% from its September peak, ~$125B of debt, negative free cash flow, CDS widening, a Moody\'s negative outlook — the market\'s chosen proxy for AI-credit fear. If Stargate revenue slips, it shows here first.'},
+ {t:'Circular financing',
+  d:'NVIDIA invests in OpenAI and Anthropic; the labs commit to clouds; the clouds buy NVIDIA. <b>Vendor-financed demand flatters everyone\'s growth</b> — until someone has to book the loss.'},
+ {t:'The depreciation treadmill',
+  d:'$725B/yr of capex becomes roughly <b>$150–200B/yr of depreciation</b> on 4–6 year schedules. AI revenue must outgrow the write-downs indefinitely, or cloud margins crack.'},
+ {t:'Priced for the supercycle',
+  d:'Lumentum +959%, Western Digital +924%, SK Hynix +796%, Micron +769%, IREN +649%, Intel +556% in twelve months — while Microsoft fell 18%, Meta 18%, Salesforce 38%. <b>The market rotated from the platforms to the shortage</b>: deeply cyclical businesses now carry multiples that assume the cycle is structural.'},
+ {t:'June 5, 2026',
+  d:'One soft Broadcom guide erased <b>over $1 trillion</b> of chip market cap in a single session. Positioning is crowded and the exits are narrow.'},
+ {t:'The agent question',
+  d:'Salesforce roughly halved while still growing; ~$2T of SaaS value de-rated in Q1. If agents commoditize software seats, <b>application-layer moats get renegotiated</b>.'},
+ {t:'OpenAI\'s math',
+  d:'~$1.4T of announced commitments against >$25B of revenue and multi-billion losses into 2028. <b>The system\'s biggest buyer is also its biggest IOU.</b>'}
+];
+
+/* ================= RENDER ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const byId={};
+COMPANIES.forEach(c=>{
+  if(PERF[c.id]!=null) c.p=PERF[c.id];           /* PERF map wins over inline p (refresh script rewrites PERF) */
+  c.pe=PE[c.id]!=null?PE[c.id]:null; c.ax=AX[c.id]!=null?AX[c.id]:null; c.gn=GN[c.id]!=null?GN[c.id]:null;
+  byId[c.id]=c;
+});
+/* inject as-of dates */
+$$('.d-close').forEach(e=>e.textContent=ASOF.close);
+$$('.d-research').forEach(e=>e.textContent=ASOF.research);
+$$('.du-close').forEach(e=>e.textContent=ASOF.close.toUpperCase());
+$$('.du-research').forEach(e=>e.textContent=ASOF.research.toUpperCase());
+const fmtCap=x=>x==null?'—':(x>=1000?'$'+(x/1000).toFixed(2)+'T':'$'+(x%1&&x<100?x.toFixed(1):Math.round(x))+'B');
+const fmtPct=x=>x==null?'—':(x>0?'+':'')+x+'%';
+const pctCls=x=>x==null?'':(x>=0?'up':'dn');
+const MONO='IBM Plex Mono', SANS='Inter';
+const TT={backgroundColor:'#12161f',borderColor:'#2a3140',borderWidth:1,padding:[10,14],
+  textStyle:{color:'#e9e5da',fontSize:12.5,fontFamily:SANS,lineHeight:19},
+  extraCssText:'box-shadow:0 16px 48px rgba(0,0,0,.55);border-radius:3px;max-width:340px;white-space:normal;'};
+const charts=[];
+function mk(id){const ch=echarts.init(document.getElementById(id),null,{renderer:'canvas'});charts.push(ch);return ch;}
+let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>charts.forEach(c=>c.resize()),150)});
+const NARROW=matchMedia('(max-width:760px)').matches;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- KPIs ---------- */
+const totCap=COMPANIES.filter(c=>!c.priv&&c.cap).reduce((a,c)=>a+c.cap,0);
+const privCap=COMPANIES.filter(c=>c.priv&&c.cap).reduce((a,c)=>a+c.cap,0);
+const KPIS=[
+ {v:totCap/1000,dec:1,pre:'$',post:'T',l:'Public market cap',s:COMPANIES.filter(c=>!c.priv&&c.cap).length+' listed names, '+ASOF.close.replace(/ \d{4}$/,'')+' close'},
+ {v:725,dec:0,pre:'$',post:'B',l:'2026E hyperscaler capex',s:'big four, top of guidance · ~$710B mid'},
+ {v:75.2,dec:1,pre:'$',post:'B',l:'NVIDIA DC rev / qtr',s:'Q1 FY27 · ~75% gross margin'},
+ {v:2.24,dec:2,pre:'$',post:'T',l:'Reported backlogs',s:'cloud RPO · overlapping, incl. non-AI'},
+ {v:privCap/1000,dec:1,pre:'$',post:'T',l:'Private-lab value',s:'OpenAI · Anthropic · xAI · Mistral'},
+ {v:100,dec:0,pre:'',post:'GW',l:'Turbine queue',s:'GE Vernova, sold out toward 2030'}
+];
+$('#kpis').innerHTML=KPIS.map((k,i)=>`<div class="kpi"><div class="v"><span class="pre">${k.pre}</span><span class="num" data-k="${i}">0</span><span class="post">${k.post}</span></div><div class="l">${k.l}</div><div class="s">${k.s}</div></div>`).join('');
+function countUp(){
+  KPIS.forEach((k,i)=>{
+    const el=$(`[data-k="${i}"]`),t0=performance.now(),dur=RM?0:1500;
+    function frame(t){
+      const x=dur?Math.min(1,(t-t0)/dur):1, e=1-Math.pow(1-x,3.2);
+      el.textContent=(k.v*e).toFixed(k.dec);
+      if(x<1)requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+countUp();
+
+/* ---------- ticker tape ---------- */
+const tapeCos=COMPANIES.filter(c=>c.cap&&!c.priv).sort((a,b)=>b.cap-a.cap);
+const tapeHtml=tapeCos.map(c=>`<span class="tk" data-id="${c.id}"><span class="t">${c.t}</span><span class="p num" style="color:var(--ink3)">${fmtCap(c.cap)}</span>${c.p!=null?`<span class="p ${pctCls(c.p)}">${fmtPct(c.p)}</span>`:''}</span>`).join('');
+$('#tape').innerHTML=RM?tapeHtml:tapeHtml+tapeHtml;
+
+/* ---------- 01 · sankey ---------- */
+const nodeTotals={};
+SK.links.forEach(l=>{nodeTotals[l[0]]=(nodeTotals[l[0]]||0)+l[2];});
+SK.links.forEach(l=>{nodeTotals[l[1]]=Math.max(nodeTotals[l[1]]||0,SK.links.filter(x=>x[1]===l[1]).reduce((a,x)=>a+x[2],0));});
+const sk=mk('sankey');
+sk.setOption({
+ tooltip:{...TT,trigger:'item',formatter:p=>{
+   if(p.dataType==='edge'){const lk=SK.links[p.dataIndex];return `<b>${p.data.source} → ${p.data.target}</b><br><span style="color:#c9a35c">~$${p.data.value}B</span> · ${lk[3]}`;}
+   const nd=SK.nodes.find(n=>n.name===p.name);
+   return `<b>${p.name}</b> <span style="color:#c9a35c">~$${Math.round(nodeTotals[p.name]||0)}B</span><br><span style="color:#a8aab0">${nd?nd.note:''}</span>`;}},
+ series:[{type:'sankey',orient:'horizontal',
+  left:16,top:18,right:160,bottom:18,
+  nodeWidth:13,nodeGap:15,nodeAlign:'justify',draggable:false,
+  data:SK.nodes.map(n=>({name:n.name,depth:n.d,itemStyle:{color:n.c,borderWidth:0}})),
+  links:SK.links.map(l=>({source:l[0],target:l[1],value:l[2]})),
+  lineStyle:{color:'gradient',opacity:.3,curveness:.55},
+  emphasis:{focus:'adjacency',lineStyle:{opacity:.55},label:{color:'#e9e5da'}},
+  label:{color:'#e9e5da',fontFamily:SANS,fontSize:12,position:'right',distance:8,
+     formatter:p=>`{n|${p.name}}{v|~$${Math.round(nodeTotals[p.name]||0)}B}`,
+     rich:{n:{color:'#e9e5da',fontSize:12,fontFamily:SANS},v:{color:'#62687a',fontSize:10,fontFamily:MONO,padding:[0,0,0,7]}}},
+  animationDuration:1400,animationEasing:'cubicOut'}]
+});
+requestAnimationFrame(()=>sk.resize());
+
+/* ---------- 02 · the stack ---------- */
+$('#stack').innerHTML=LAYERS.map((L,i)=>{
+ const cos=COMPANIES.filter(c=>c.l===i);
+ return `<div class="lrow" style="--lc:${L.c}">
+  <div class="lmeta"><div class="lno">Layer ${String(i+1).padStart(2,'0')} / 10</div><div class="ln">${L.name}</div><div class="ld">${L.d}</div></div>
+  <div class="lchips">${cos.map(c=>`<button class="chip" data-id="${c.id}"><span class="cn">${c.n}</span><span class="cc">${c.cap?fmtCap(c.cap):'—'}</span>${c.p!=null?`<span class="cp ${pctCls(c.p)}">${fmtPct(c.p)}</span>`:''}</button>`).join('')}</div>
+  <div class="lstat"><div class="v num">${L.v}</div><div class="k">${L.k}</div></div>
+ </div>`;
+}).join('');
+
+/* ---------- 03 · dependency web ---------- */
+const gr=mk('graph');
+const nbrs={};EDGES.forEach(e=>{(nbrs[e[0]]=nbrs[e[0]]||new Set()).add(e[1]);(nbrs[e[1]]=nbrs[e[1]]||new Set()).add(e[0]);});
+function graphOption(lens){
+ const inN=lens?lens.nodes:null, inE=lens?lens.edge:null;
+ return {
+  tooltip:{...TT,formatter:p=>{
+    if(p.dataType==='edge'){const e=EDGES[p.dataIndex];return `<b>${byId[e[0]].n} → ${byId[e[1]].n}</b><br><span style="color:${ETYPES[e[2]].c}">${ETYPES[e[2]].name}</span> · ${e[3]}`;}
+    const c=byId[p.data.id];
+    return `<b>${c.n}</b> <span style="color:#62687a;font-family:${MONO}">${c.t}</span><br><span style="color:#c9a35c">${fmtCap(c.cap)}</span>${c.p!=null?` · <span style="color:${c.p>=0?'#7da794':'#c08484'}">${fmtPct(c.p)} 12-mo</span>`:''}<br><span style="color:#a8aab0">${c.r}</span><br><span style="color:#62687a;font-size:11px">click to trace suppliers &amp; customers · click again for the card</span>`;}},
+  series:[{type:'graph',layout:'force',roam:true,
+   data:COMPANIES.map(c=>{
+    const on=!inN||inN.has(c.id);
+    const bc=lens&&lens.border?lens.border(c.id):null;
+    return {id:c.id,name:(c.t&&!/PRIVATE|\(/.test(c.t))?c.t:c.n.split(' ')[0],value:c.cap,
+     symbolSize:c.cap?Math.max(11,Math.min(58,4+Math.sqrt(c.cap)*.8)):11,
+     itemStyle:{color:LAYERS[c.l].c,opacity:on?.95:.1,
+      borderColor:bc||'rgba(233,229,218,.28)',
+      borderWidth:bc?(c.id===(lens&&lens.focus)?2.5:1.8):(on?1:0)},
+     label:{show:on&&((c.cap||0)>420||(lens&&inN&&inN.has(c.id))),color:'#e9e5da',fontSize:10.5,fontFamily:MONO,position:'right',distance:4}};}),
+   links:EDGES.map(e=>{
+    const on=!inE||inE(e);
+    const col=(on&&lens&&lens.edgeColor&&lens.edgeColor(e))||ETYPES[e[2]].c;
+    return {source:e[0],target:e[1],lineStyle:{color:col,opacity:on?(lens?.6:.42):.03,width:on&&lens?1.8:1.3,curveness:.18}};}),
+   force:{repulsion:NARROW?110:240,gravity:.045,edgeLength:NARROW?[35,110]:[60,200],friction:.15,initLayout:'circular'},
+   emphasis:{focus:lens?'none':'adjacency',label:{show:true}},
+   scaleLimit:{min:.4,max:4},animationDurationUpdate:600}]
+ };
+}
+gr.setOption(graphOption(null));
+
+/* node focus: first click traces suppliers (steel) vs customers (brass); second click opens the card */
+let webFocus=null;
+function clearWebFocus(toAll){
+ webFocus=null;
+ if(toAll){gr.setOption(graphOption(null),true);
+  $$('#lenses .pill').forEach(p=>p.classList.toggle('on',p.dataset.lens==='all'));
+  $('#lensnote').innerHTML=LENSES.all.note;}
+}
+gr.on('click',p=>{
+ if(p.dataType!=='node')return;
+ const id=p.data.id;
+ if(webFocus===id){openDrawer(id);return;}
+ webFocus=id;
+ const sup=new Set(EDGES.filter(e=>e[1]===id).map(e=>e[0]));
+ const cust=new Set(EDGES.filter(e=>e[0]===id).map(e=>e[1]));
+ gr.setOption(graphOption({focus:id,
+  nodes:new Set([id,...sup,...cust]),
+  edge:e=>e[0]===id||e[1]===id,
+  edgeColor:e=>e[1]===id?'#7c97b5':'#c9a35c',
+  border:n=>n===id?'#e3c98f':(cust.has(n)?'#c9a35c':(sup.has(n)?'#7c97b5':null))}),true);
+ const c=byId[id];
+ $('#lensnote').innerHTML=`<b>${c.n}.</b> <span style="color:#7c97b5">— upstream:</span> ${sup.size} supplier${sup.size===1?'':'s'} feed it · <span style="color:#c9a35c">— downstream:</span> it supplies or funds ${cust.size} customer${cust.size===1?'':'s'}. <b>Click the node again for the investor card</b> · click empty space to reset.`;
+ $$('#lenses .pill').forEach(p2=>p2.classList.remove('on'));
+});
+gr.getZr().on('click',e=>{if(!e.target&&webFocus)clearWebFocus(true);});
+$('#graphlgnd').innerHTML=Object.values(ETYPES).map(t=>`<span class="li"><i style="background:${t.c}"></i>${t.name}</span>`).join('')
+ +`<span class="li" style="margin-left:auto">edge hues read best on hover &amp; lenses</span>`;
+
+const LENSES={
+ all:{note:'<b>All connections.</b> Edges are typed: supply, fabrication, memory, compute, cloud contracts, investment, models. Drag nodes; scroll to zoom. <b>Click a company to trace its suppliers (steel) and customers (brass)</b>; click again for its investor card.'},
+ taiwan:{nodes:new Set(['tsm','asml',...nbrs['tsm']]),edge:e=>e[0]==='tsm'||e[1]==='tsm'||(e[0]==='asml'&&e[1]==='tsm'),
+  note:'<b>Taiwan risk.</b> Everything touching TSMC — ~90% of leading-edge logic. A strait crisis propagates to every chip designer, every cloud, every lab on this map within one product cycle.'},
+ memory:{nodes:new Set(['hynix','mu','samsung','wdc','stx','nvda','amd','amzn','msft','asml','lrcx']),
+  edge:e=>e[2]==='memory'||(e[2]==='supply'&&['hynix','mu'].includes(e[1])),
+  note:'<b>The memory complex.</b> HBM: three suppliers, sold out through 2026, SK Hynix ~⅔ of NVIDIA\'s HBM4. Nearline HDD: a WD/Seagate duopoly allocated through CY2027. DRAM +95% in a quarter — memory is the supercycle inside the supercycle, and it is gated upstream by EUV and etch tools.'},
+ power:{nodes:new Set(['gev','ceg','vst','nee','tln','oklo','msft','amzn','meta','googl','orcl','eqix','vrt','etn']),edge:e=>e[2]==='power'||(e[2]==='systems'&&['vrt','etn'].includes(e[0])),
+  note:'<b>The power wall.</b> Nuclear PPAs, 100GW turbine queues, grid interconnects. The binding constraint of 2026–28 is electricity — these are the companies selling it.'},
+ openai:{nodes:new Set(['openai',...nbrs['openai']]),edge:e=>e[0]==='openai'||e[1]==='openai',
+  note:'<b>The OpenAI web.</b> ~$1.4T of announced commitments radiating from one private company: Oracle, Microsoft, Amazon, AMD, Broadcom, CoreWeave, NVIDIA. Its solvency is a systemic variable.'},
+ anthropic:{nodes:new Set(['anthropic',...nbrs['anthropic']]),edge:e=>e[0]==='anthropic'||e[1]==='anthropic',
+  note:'<b>The Anthropic web.</b> The deliberately multi-cloud lab: &gt;$100B to AWS, $30B to Azure, ~1M TPUs from Google — plus $10B from NVIDIA and up to $40B from Google on the investment side, and Claude distributed into Palantir and Agentforce. Captive to no single cloud, by design.'},
+ silicon:{nodes:new Set(['nvda','amd','avgo','mrvl','msft','amzn','googl','orcl','crwv','meta','xai','tsla','nbis','iren','openai']),
+  edge:e=>e[2]==='compute'&&['nvda','amd','avgo','mrvl'].includes(e[0]),
+  edgeColor:e=>(e[0]==='avgo'||e[0]==='mrvl')?'#c9a35c':'#9a8cb5',
+  border:n=>(n==='avgo'||n==='mrvl')?'#c9a35c':((n==='nvda'||n==='amd')?'#9a8cb5':null),
+  note:'<b>Custom vs merchant silicon.</b> <span style="color:#9a8cb5">Violet = merchant</span> — NVIDIA and AMD GPUs sold to everyone. <span style="color:#c9a35c">Brass = custom</span> — Broadcom co-designs Google\'s TPU, Meta\'s MTIA and OpenAI\'s 10GW XPU; Marvell anchors Amazon\'s Trainium. Every big buyer now runs both: custom silicon is the hedge against the NVIDIA tax.'},
+ circular:{nodes:new Set(['nvda','openai','anthropic','msft','orcl','amd','crwv','intc','xai','tsla','amzn','googl']),
+  edge:e=>{const S=['nvda','openai','anthropic','msft','orcl','amd','crwv','intc','xai','tsla','amzn','googl'];
+   return ['invest','cloud'].includes(e[2])&&S.includes(e[0])&&S.includes(e[1])||(e[2]==='compute'&&['orcl','crwv','xai'].includes(e[1]));},
+  note:'<b>Circular financing.</b> NVIDIA puts $30B into OpenAI and $10B into Anthropic; Amazon writes OpenAI a $50B check; Google offers Anthropic $40B; the labs commit hundreds of billions back to those same clouds — who buy NVIDIA. Vendor-financed demand flatters every income statement in the loop.'}
+};
+$('#lenses').addEventListener('click',ev=>{
+ const b=ev.target.closest('.pill');if(!b)return;
+ webFocus=null;
+ $$('#lenses .pill').forEach(p=>p.classList.toggle('on',p===b));
+ const l=LENSES[b.dataset.lens];
+ gr.setOption(graphOption(l.nodes?l:null),true); /* notMerge: reset roam zoom/pan — a panned viewport + recentered relayout = blank canvas */
+ $('#lensnote').innerHTML=l.note;
+});
+
+/* ---------- 04 · market map ---------- */
+function lerp(a,b,t){return a+(b-a)*t;}
+function mixHex(h1,h2,t){
+ const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+ const[a,b]=[p(h1),p(h2)];
+ return '#'+a.map((v,i)=>Math.round(lerp(v,b[i],t)).toString(16).padStart(2,'0')).join('');
+}
+function perfColor(p){
+ if(p==null)return '#222836';
+ const t=Math.min(1,Math.abs(p)/250);
+ return p>=0?mixHex('#27303a','#5e8a76',Math.pow(t,.6)):mixHex('#2e2832','#a8625e',Math.pow(t,.6));
+}
+const mc=mk('marketchart');
+const treeOpt={
+ tooltip:{...TT,formatter:p=>{
+   if(!p.data.cid)return p.name;
+   const c=byId[p.data.cid];
+   return `<b>${c.n}</b> <span style="color:#62687a;font-family:${MONO}">${c.t}</span><br><span style="color:#c9a35c">${fmtCap(c.cap)}</span>${c.p!=null?` · <span style="color:${c.p>=0?'#7da794':'#c08484'}">${fmtPct(c.p)} 12-mo</span>`:''}${c.priv?'<br><span style="color:#a8aab0">'+(c.capNote||'private')+'</span>':''}<br><span style="color:#62687a;font-size:11px">click for investor card</span>`;}},
+ series:[{type:'treemap',left:8,right:8,top:8,bottom:8,roam:false,nodeClick:false,breadcrumb:{show:false},
+  label:{show:true,fontFamily:MONO,fontSize:11,color:'#e9e5da',formatter:p=>p.data.lab||p.name,padding:6},
+  labelLayout:p=>(p.rect&&(p.rect.width<52||p.rect.height<26))?{fontSize:0}:{},
+  upperLabel:{show:true,height:24,color:'#62687a',fontFamily:MONO,fontSize:9.5,formatter:p=>p.name.toUpperCase()},
+  itemStyle:{borderColor:'#08090d',borderWidth:1,gapWidth:1},
+  levels:[{itemStyle:{borderColor:'#08090d',borderWidth:3,gapWidth:3}},{itemStyle:{borderColor:'#08090d',borderWidth:1,gapWidth:1}}],
+  data:LAYERS.map((L,i)=>({name:L.name,children:COMPANIES.filter(c=>c.l===i&&c.cap).map(c=>({
+    name:c.t,lab:c.p!=null?`${c.t}\n${fmtPct(c.p)}`:(c.priv?c.n+'\n(private)':c.t),value:c.cap,cid:c.id,
+    itemStyle:{color:c.priv?'#33301f':perfColor(c.p),borderColor:c.priv?'#c9a35c':'#08090d',borderWidth:c.priv?1:1}}))})).filter(d=>d.children.length),
+  animationDuration:900}]
+};
+const scatCos=COMPANIES.filter(c=>c.gn!=null&&c.p!=null&&c.cap);
+const scatOpt={
+ tooltip:{...TT,formatter:p=>{const c=byId[p.data[3]];return `<b>${c.n}</b><br>12-mo return <span style="color:${c.p>=0?'#7da794':'#c08484'}">${fmtPct(c.p)}</span> · growth <span style="color:#c9a35c">${fmtPct(c.gn)}</span><br>${fmtCap(c.cap)}`;}},
+ grid:{left:64,right:30,top:30,bottom:74},
+ xAxis:{name:'latest reported YoY revenue growth →',nameLocation:'middle',nameGap:34,nameTextStyle:{color:'#62687a',fontFamily:MONO,fontSize:10.5},
+  type:'log',logBase:10,min:5,max:800,axisLine:{lineStyle:{color:'#2a3140'}},axisLabel:{color:'#62687a',fontFamily:MONO,formatter:'{value}%'},splitLine:{lineStyle:{color:'#1a2030',type:[3,5]}}},
+ yAxis:{name:'12-mo return',nameTextStyle:{color:'#62687a',fontFamily:MONO,fontSize:10.5},
+  type:'value',axisLine:{lineStyle:{color:'#2a3140'}},axisLabel:{color:'#62687a',fontFamily:MONO,formatter:'{value}%'},splitLine:{lineStyle:{color:'#1a2030',type:[3,5]}}},
+ series:[{type:'scatter',data:scatCos.map(c=>[c.gn,c.p,c.cap,c.id]),
+  symbolSize:d=>Math.max(8,Math.min(46,3+Math.sqrt(d[2])*.62)),
+  itemStyle:{color:p=>LAYERS[byId[p.data[3]].l].c,opacity:.82,borderColor:'rgba(233,229,218,.3)',borderWidth:1},
+  label:{show:true,position:'top',distance:3,color:'#a8aab0',fontFamily:MONO,fontSize:9,
+   formatter:p=>(p.data[2]>380||p.data[1]>500)?byId[p.data[3]].t:''},
+  markLine:{silent:true,symbol:'none',lineStyle:{color:'#2a3140',type:'dashed'},label:{color:'#62687a',fontFamily:MONO,fontSize:9},
+   data:[{yAxis:0,label:{formatter:'flat'}},{yAxis:100,label:{formatter:'+100%'}}]},
+  animationDuration:700}]
+};
+mc.setOption(treeOpt);
+mc.on('click',p=>{
+ if(p.data&&p.data.cid)openDrawer(p.data.cid);
+ else if(Array.isArray(p.data)&&p.data[3])openDrawer(p.data[3]);
+});
+$('#marketlgnd').innerHTML=[-250,-100,0,100,250].map(v=>`<span class="li"><i style="background:${perfColor(v)}"></i>${v>0?'+':''}${v}%</span>`).join('')
+ +`<span class="li"><i style="background:#33301f;border:1px solid #c9a35c"></i>private · last round</span>`
+ +`<span class="li" style="margin-left:auto">color = 12-mo return, saturates at ±250%</span>`;
+$('#market .phead .r').addEventListener('click',ev=>{
+ const b=ev.target.closest('.pill');if(!b)return;
+ $$('#market .pill').forEach(p=>p.classList.toggle('on',p===b));
+ if(b.dataset.view==='tree'){mc.setOption(treeOpt,{notMerge:true});$('#markettitle').textContent='Market cap treemap · colored by 12-mo return';}
+ else{mc.setOption(scatOpt,{notMerge:true});$('#markettitle').textContent='12-mo return vs reported growth · bubble = market cap · log x';}
+});
+
+/* ---------- 05 · capex engine ---------- */
+const cxTotals=CAPEX.years.map((_,i)=>CAPEX.series.reduce((a,s)=>a+s.v[i],0));
+const cx=mk('capexchart');
+cx.setOption({
+ tooltip:{...TT,trigger:'axis',axisPointer:{type:'shadow',shadowStyle:{color:'rgba(233,229,218,.04)'}},
+  formatter:ps=>{let h=`<b>${ps[0].axisValue}</b><br>`;let t=0;ps.forEach(p=>{if(p.seriesType==='bar'){h+=`<span style="color:${p.color}">●</span> ${p.seriesName} <span style="float:right;margin-left:14px;font-family:${MONO}">$${p.value}B</span><br>`;t+=p.value;}});return h+`<span style="color:#c9a35c">Σ $${Math.round(t)}B</span>`;}},
+ legend:{top:10,textStyle:{color:'#a8aab0',fontFamily:MONO,fontSize:10},icon:'rect',itemWidth:10,itemHeight:10,itemGap:14},
+ grid:{left:58,right:24,top:52,bottom:34},
+ xAxis:{type:'category',data:CAPEX.years,axisLine:{lineStyle:{color:'#2a3140'}},axisTick:{show:false},axisLabel:{color:'#a8aab0',fontFamily:MONO,fontSize:11}},
+ yAxis:{type:'value',splitLine:{lineStyle:{color:'#1a2030',type:[3,5]}},axisLine:{show:false},axisLabel:{color:'#62687a',fontFamily:MONO,formatter:v=>'$'+v+'B'}},
+ series:CAPEX.series.map(s=>({name:s.n,type:'bar',stack:'cx',data:s.v,itemStyle:{color:s.c},barWidth:'54%'}))
+  .concat([{name:'Total (5)',type:'line',data:cxTotals,symbol:'circle',symbolSize:5,lineStyle:{color:'#c9a35c',width:1.4,type:'dashed'},itemStyle:{color:'#c9a35c'},
+   label:{show:true,position:'top',color:'#c9a35c',fontFamily:MONO,fontSize:10,formatter:p=>'$'+Math.round(p.value)+'B'}}]),
+ animationDuration:900
+});
+$('#capexnote').innerHTML=CAPEX.note+' The five-company total — <b>$159B in 2022 → ~$780B guided for 2026</b> — roughly quintupled in four years. Backlogs (FIG right) are raw reported RPO: definitions and durations differ, entries <b>overlap</b> (OpenAI commitments sit inside Oracle, Microsoft and CoreWeave), and Microsoft/Amazon figures include non-AI bookings.';
+
+const bk=mk('backlogchart');
+const bkSorted=[...BACKLOGS].sort((a,b)=>a.v-b.v);
+bk.setOption({
+ tooltip:{...TT,formatter:p=>{const d=bkSorted[p.dataIndex];return `<b>${d.n}</b><br><span style="color:#c9a35c;font-family:${MONO}">$${d.v}B</span><br><span style="color:#a8aab0">${d.s}</span>`;}},
+ grid:{left:12,right:74,top:14,bottom:14,containLabel:true},
+ xAxis:{type:'value',splitLine:{lineStyle:{color:'#1a2030',type:[3,5]}},axisLabel:{show:false}},
+ yAxis:{type:'category',data:bkSorted.map(d=>d.n),axisLine:{show:false},axisTick:{show:false},
+  axisLabel:{color:'#a8aab0',fontFamily:SANS,fontSize:11.5}},
+ series:[{type:'bar',data:bkSorted.map(d=>({value:d.v,itemStyle:{color:d.c,opacity:.85}})),barWidth:'56%',
+  label:{show:true,position:'right',color:'#e9e5da',fontFamily:MONO,fontSize:11,formatter:p=>'$'+p.value+'B'},
+  animationDuration:900}]
+});
+
+/* ---------- 06 · risk console ---------- */
+$('#chokegrid').innerHTML=CHOKES.map((k,i)=>`<div class="choke" style="--i:${i}">
+ ${k.stamp?`<span class="stamp">${k.stamp}</span>`:''}
+ <div class="cv num">${k.v}</div><div class="ct">${k.t}</div><div class="cd">${k.d}</div>
+ <div class="sev">${[1,2,3,4,5].map(i=>`<i class="${i<=k.sev?'f':''}"></i>`).join('')}</div>
+ <div class="who">${k.who.map(id=>`<button class="w" data-id="${id}">${byId[id].t==='PRIVATE'?byId[id].n:byId[id].t}</button>`).join('')}</div>
+</div>`).join('');
+$('#stress').innerHTML=STRESS.map((s,i)=>`<div class="sig"><div class="gauge">${String(i+1).padStart(2,'0')}</div><div><h4>${s.t}</h4><p>${s.d}</p></div></div>`).join('');
+
+/* ---------- drawer ---------- */
+const drawer=$('#drawer'),shade=$('#shade');
+let lastFocus=null;
+function openDrawer(id){
+ const c=byId[id];if(!c)return;
+ lastFocus=document.activeElement;
+ const L=LAYERS[c.l];
+ const out=EDGES.filter(e=>e[0]===id),inn=EDGES.filter(e=>e[1]===id);
+ drawer.innerHTML=`
+ <div class="dh">
+  <div class="row1"><span class="lay" style="color:${L.c};border-color:${L.c}55">${L.name}</span><button class="x" aria-label="close">×</button></div>
+  <h3>${c.n}</h3><div class="tick">${c.t}${c.capNote?' · '+c.capNote:''}</div>
+ </div>
+ <div class="dbody">
+  <div class="dgrid">
+   <div class="dcell"><div class="v num">${fmtCap(c.cap)}</div><div class="l">${c.priv?'Last-round valuation':'Market cap · '+ASOF.close.replace(/ \d{4}$/,'')}</div></div>
+   <div class="dcell"><div class="v num ${pctCls(c.p)}">${fmtPct(c.p)}</div><div class="l">12-month return</div></div>
+   <div class="dcell"><div class="v num">${c.pe!=null?c.pe+'×':'—'}</div><div class="l">Forward P/E</div></div>
+   <div class="dcell"><div class="v num">${c.ax!=null?c.ax+'%':'—'}</div><div class="l">AI / DC exposure</div>${c.ax!=null?`<div class="meter"><i style="width:0"></i></div>`:''}</div>
+  </div>
+  <div class="dsec"><div class="dt">The position</div><p>${c.r}</p></div>
+  <div class="dsec"><div class="dt">Latest tape</div><p>${c.s}</p></div>
+  <div class="dsec"><div class="dt">The two cases</div>
+   <div class="bb">
+    <div class="case bull"><span class="cl">Bull</span>${c.g}</div>
+    <div class="case bear"><span class="cl">Bear</span>${c.b}</div>
+   </div>
+  </div>
+  ${out.length?`<div class="dsec"><div class="dt">Supplies / funds ↓</div><div class="dlinks">${out.map(e=>`<button class="dlink" data-id="${e[1]}">${byId[e[1]].n}<span class="arr">·</span><span style="color:${ETYPES[e[2]].c}">${e[3]}</span></button>`).join('')}</div></div>`:''}
+  ${inn.length?`<div class="dsec"><div class="dt">Depends on ↑</div><div class="dlinks">${inn.map(e=>`<button class="dlink" data-id="${e[0]}">${byId[e[0]].n}<span class="arr">·</span><span style="color:${ETYPES[e[2]].c}">${e[3]}</span></button>`).join('')}</div></div>`:''}
+ </div>`;
+ shade.classList.add('open');drawer.classList.add('open');document.body.style.overflow='hidden';
+ if(c.ax!=null)requestAnimationFrame(()=>requestAnimationFrame(()=>{const m=drawer.querySelector('.meter i');if(m)m.style.width=c.ax+'%';}));
+ drawer.scrollTop=0;
+ drawer.querySelector('.x').focus();
+}
+function closeDrawer(){
+ if(!drawer.classList.contains('open'))return;
+ shade.classList.remove('open');drawer.classList.remove('open');document.body.style.overflow='';
+ if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+shade.addEventListener('click',closeDrawer);
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeDrawer();return;}
+ if(e.key==='Tab'&&drawer.classList.contains('open')){
+  const f=[...drawer.querySelectorAll('button')].filter(x=>x.offsetParent);
+  if(!f.length)return;
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}
+  else if(!e.shiftKey&&(i===f.length-1||i<0)){e.preventDefault();f[0].focus();}
+ }
+});
+document.addEventListener('click',e=>{
+ const x=e.target.closest('#drawer .x');if(x){closeDrawer();return;}
+ const t=e.target.closest('[data-id]');
+ if(t&&(t.classList.contains('chip')||t.classList.contains('tk')||t.classList.contains('w')||t.classList.contains('dlink')))openDrawer(t.dataset.id);
+});
+
+/* ---------- screener ---------- */
+const SCR_COLS=[
+ {k:'t',n:'Ticker'},{k:'n',n:'Company'},{k:'l',n:'Layer'},
+ {k:'cap',n:'Mkt cap'},{k:'p',n:'12-mo'},{k:'pe',n:'Fwd P/E'},
+ {k:'gn',n:'Growth'},{k:'ax',n:'AI / DC'}
+];
+let scrKey='cap',scrDir=-1;
+const scrRows=COMPANIES.filter(c=>!c.priv&&c.cap);
+function renderScr(){
+ const rows=[...scrRows].sort((a,b)=>{
+  const x=a[scrKey],y=b[scrKey];
+  if(x==null&&y==null)return 0; if(x==null)return 1; if(y==null)return -1;
+  return (typeof x==='string'?x.localeCompare(y):x-y)*scrDir;
+ });
+ $('#scr').innerHTML='<thead><tr>'+SCR_COLS.map(c=>`<th data-k="${c.k}" class="${c.k===scrKey?'on':''}">${c.n}${c.k===scrKey?(scrDir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr></thead>'
+ +'<tbody>'+rows.map(c=>`<tr data-scr="${c.id}">
+  <td>${c.t}</td><td>${c.n}</td><td><i style="background:${LAYERS[c.l].c}"></i>${LAYERS[c.l].name}</td>
+  <td>${fmtCap(c.cap)}</td>
+  <td class="${pctCls(c.p)}">${fmtPct(c.p)}</td>
+  <td>${c.pe!=null?c.pe.toFixed(1)+'×':'—'}</td>
+  <td>${c.gn!=null?fmtPct(c.gn):'—'}</td>
+  <td>${c.ax!=null?c.ax+'%':'—'}</td></tr>`).join('')+'</tbody>';
+}
+renderScr();
+$('#scr').addEventListener('click',e=>{
+ const th=e.target.closest('th');
+ if(th){
+  const k=th.dataset.k;
+  if(k===scrKey)scrDir*=-1; else {scrKey=k;scrDir=['t','n','l'].includes(k)?1:-1;}
+  renderScr();return;
+ }
+ const tr=e.target.closest('tr[data-scr]');if(tr)openDrawer(tr.dataset.scr);
+});
+$('#csvbtn').addEventListener('click',()=>{
+ const head='Ticker,Company,Layer,MktCap$B,Return12moPct,FwdPE,LatestGrowthPct,AIDCExposurePct';
+ const lines=scrRows.map(c=>[c.t,'"'+c.n+'"','"'+LAYERS[c.l].name+'"',c.cap,c.p??'',c.pe??'',c.gn??'',c.ax??''].join(','));
+ const blob=new Blob([head+'\n'+lines.join('\n')+'\n'],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='silicon-atlas-screener-'+ASOF.closeIso+'.csv';a.click();URL.revokeObjectURL(a.href);
+});
+
+/* ---------- scrollspy + reveal ---------- */
+const navAs=$$('#nav a');
+const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id='#'+e.target.id;navAs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')===id));}});},{rootMargin:'-30% 0px -60% 0px'});
+$$('.sec').forEach(s=>spy.observe(s));
+new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)navAs.forEach(a=>a.classList.remove('on'));});},{rootMargin:'-10% 0px -55% 0px'}).observe($('#hero'));
+const rev=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rev.unobserve(e.target);}});},{threshold:.08});
+$$('.rv').forEach(el=>rev.observe(el));
+
+/* responsive: capex grid stacks */
+const mq=matchMedia('(max-width:980px)');
+function capexLayout(){$('#capexgrid').style.gridTemplateColumns=mq.matches?'1fr':'1.25fr 1fr';}
+mq.addEventListener?mq.addEventListener('change',capexLayout):mq.addListener(capexLayout);capexLayout();
+</script>
+</body>
+</html>
