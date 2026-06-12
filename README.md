@@ -3,7 +3,8 @@
 **An investor's console for the AI supply chain** — 61 companies across 10 layers, from EUV
 lithography to AI applications, on one self-contained page.
 
-Live: **https://thinkingandtinkering.github.io/ai-supply-chain-dashboard/**
+Live: **https://silicon-atlas.onrender.com**
+(mirror: https://thinkingandtinkering.github.io/ai-supply-chain-dashboard/)
 
 - **The Flow of Capital** — where ~$900B of 2026 data-center capex goes, as a Sankey
 - **The Stack** — ten layers of clickable company cards (bull/bear, metrics, dependencies)

@@ -35,11 +35,13 @@ Synthesized from a 3-agent design panel (Midnight Desk / Broadsheet / Schematic 
 - Multi-agent QA pass (design critic, investor-utility critic, code reviewer + adversarial verdict filter) run before ship
 
 ## Deployment
-**Live: https://thinkingandtinkering.github.io/ai-supply-chain-dashboard/** — GitHub Pages, branch-based
-deploy from `main` root (repo: `ThinkingAndTinkering/ai-supply-chain-dashboard`, public). Every push to
-`main` republishes (~1 min; Pages CDN may cache a few more). No Render service: no local Render API key
-existed; Pages needed zero secrets. To move to Render later: create an API key at dashboard.render.com,
-then `POST /v1/services` (type static_site, ownerId tea-d65stirnv86c73dv9a9g, publishPath ".").
+**Live: https://silicon-atlas.onrender.com** — Render static site `srv-d8m4oqs8aovs73ea7upg`
+(workspace tea-d65stirnv86c73dv9a9g), auto-deploys from `main` of
+`ThinkingAndTinkering/ai-supply-chain-dashboard` (public), publishPath ".", no build command.
+Mirror: https://thinkingandtinkering.github.io/ai-supply-chain-dashboard/ (GitHub Pages, also
+branch-deployed from `main` root) — both republish on every push.
+Render API key lives in the Render MCP server config inside `~/.claude.json` (Bearer header) —
+use the MCP tools when mounted, or the REST API with that key when not.
 `.gitignore` keeps screenshots, backups, and refresh logs out of the repo (CHANGELOG.md is tracked).
 
 ## How to Run / Verify
