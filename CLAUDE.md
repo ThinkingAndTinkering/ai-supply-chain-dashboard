@@ -34,6 +34,14 @@ Synthesized from a 3-agent design panel (Midnight Desk / Broadsheet / Schematic 
 - Known soft spots: Sankey category splits (~58/9/21/12%) are illustrative; neocloud/sovereign capex pool entries are estimates; edges marked ◦ are representative, not contract-confirmed
 - Multi-agent QA pass (design critic, investor-utility critic, code reviewer + adversarial verdict filter) run before ship
 
+## Deployment
+**Live: https://thinkingandtinkering.github.io/ai-supply-chain-dashboard/** — GitHub Pages, branch-based
+deploy from `main` root (repo: `ThinkingAndTinkering/ai-supply-chain-dashboard`, public). Every push to
+`main` republishes (~1 min; Pages CDN may cache a few more). No Render service: no local Render API key
+existed; Pages needed zero secrets. To move to Render later: create an API key at dashboard.render.com,
+then `POST /v1/services` (type static_site, ownerId tea-d65stirnv86c73dv9a9g, publishPath ".").
+`.gitignore` keeps screenshots, backups, and refresh logs out of the repo (CHANGELOG.md is tracked).
+
 ## How to Run / Verify
 - Open `index.html` directly, or `python3 -m http.server 8124` → http://localhost:8124/
 - `python3 verify/check.py` — starts its own server if needed; asserts structure (61 chips/10 layers/6 KPIs/8 chokes/7 signals/5 charts), drawer + lens + toggle interactions, console errors; writes 11 screenshots to `verify/`
@@ -47,6 +55,9 @@ inline `cap:` values, and the `PERF`/`PE` maps. At runtime PERF **wins over inli
 dates render from `ASOF` via `.d-close`/`.d-research`/`.du-*` spans — never hand-edit date strings.
 Aborts `--write` if <40 clean fetches; warns on >40% cap moves (split/symbol check). Fwd P/E basis
 is Yahoo after any refresh (≠ stockanalysis initial values — different EPS-year convention).
+
+**Publishing:** on PASS, `quarterly_refresh.sh` commits and pushes to `main`, which auto-deploys the
+live site. After a MANUAL `refresh_prices.py --write`, push yourself: `git add -A && git commit && git push`.
 
 **Research layer — quarterly (launchd):** `~/Library/LaunchAgents/com.louischang.silicon-atlas-quarterly.plist`
 fires `verify/quarterly_refresh.sh` on **Feb/May/Aug/Nov 15, 09:00 local** (post-big-four-earnings).

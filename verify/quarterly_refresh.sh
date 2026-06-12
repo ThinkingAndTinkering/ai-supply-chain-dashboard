@@ -40,5 +40,14 @@ if python3 verify/check.py; then RES="PASS"; else
   echo "verification FAILED — restoring backup"
   cp "verify/backups/index-$STAMP.html" index.html
 fi
+
+if [[ "$RES" == "PASS" ]]; then
+  echo "--- publish (GitHub Pages auto-deploys from main) ---"
+  git add -A
+  git commit -m "Quarterly data refresh $STAMP (automated)
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" && git push origin main \
+    || echo "WARN: nothing to commit or push failed"
+fi
 echo "RESULT: $RES · $(date)"
 osascript -e "display notification \"Quarterly refresh $RES — verify/refresh-logs/refresh-$STAMP.log\" with title \"Silicon Atlas\"" || true
